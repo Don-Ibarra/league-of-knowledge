@@ -1,0 +1,44 @@
+using LeagueOfKnowledge.Api.Configuration;
+using LeagueOfKnowledge.Api.HealthChecks;
+using LeagueOfKnowledge.Api.Middleware;
+using LeagueOfKnowledge.Application;
+using LeagueOfKnowledge.Infrastructure;
+using Serilog;
+using Serilog.Formatting.Compact;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddSerilog((services, logger) => logger
+    .ReadFrom.Configuration(builder.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .WriteTo.Console(new RenderedCompactJsonFormatter()));
+
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure();
+
+builder.Services.AddApiLocalization();
+builder.Services.AddApiProblemDetails();
+builder.Services.AddApiVersioningAndOpenApi();
+builder.Services.AddApiRateLimiting();
+builder.Services.AddApiHealthChecks();
+builder.Services.AddControllers();
+
+var app = builder.Build();
+
+// El orden importa: la cultura y el correlation ID se fijan antes que el manejo de errores,
+// para que los ProblemDetails y los logs de cualquier error ya los tengan.
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseRequestLocalization();
+app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseRateLimiter();
+
+app.MapApiDocumentation();
+app.MapApiHealthChecks();
+app.MapControllers();
+
+app.Run();
+
+public partial class Program;
