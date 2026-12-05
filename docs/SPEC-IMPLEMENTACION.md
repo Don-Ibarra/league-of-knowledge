@@ -141,7 +141,7 @@ Encola un trabajo de sincronización que descarga el historial ranked de los úl
 ### RF-11 · Matchups por clase
 - CA1: Por rol, rendimiento (winrate, `LaneDiff` medio) agrupado por **clase del campeón rival de línea**.
 - CA2: Identifica campeones propios que rinden bien contra cualquier clase ("seguros para elegir temprano") vs. los que dependen del matchup.
-- CA3: **Pendiente de spike S-01** (§12): si Match-V5 expone el orden de pick, se agrega "pickeás primero con X y te va peor"; si no, este CA2 es la versión final.
+- CA3: **Cerrado por el spike S-01** (`docs/spikes.md`): Match-V5 solo expone `pickTurn` en `teams[].bans[]` (turno de ban). No hay orden de selección de campeones, así que **CA2 es la versión final** y no se implementa "pickeás primero con X".
 
 ### RF-12 · Reporte de devolución por segmento **[core]**
 - CA1: Genera una lista de `Insight` por segmento, de tipos: `Fortaleza`, `Ajuste`, `Pool`, `Matchup`, `Tendencia`, `MuestraInsuficiente`.
@@ -150,6 +150,11 @@ Encola un trabajo de sincronización que descarga el historial ranked de los úl
   - **R1 – Respetar la estrategia:** nunca se genera una recomendación de abandonar un rol/clase/campeón cuyo segmento tenga victorias netas > 0 y muestra suficiente.
   - **R2 – Muestra:** ningún insight `Fortaleza`/`Ajuste`/`Pool` sobre un segmento sin muestra suficiente; en su lugar, `MuestraInsuficiente`.
   - **R3 – Priorización:** prioridad = f(|tamaño de efecto| o |LaneDiff normalizado|, peso del segmento en la cuenta, recencia). Máximo 3 `Ajuste` por rol para no abrumar.
+    - Fórmula: `prioridad = round(100 × (0,60 × efecto + 0,25 × peso + 0,15 × recencia))`, acotada a 0–100.
+    - `efecto` (0–1): para un segmento, `|winrate − 0,5| × 2`; para una métrica, `min(|LaneDiff relativo| × peso de la métrica, 1)`, donde el `LaneDiff` relativo es la diferencia media sobre la media del rival, con el signo según el sentido de la métrica.
+    - `peso`: partidas del segmento / partidas válidas de la cuenta. `recencia`: proporción de partidas del segmento jugadas en los últimos 30 días.
+    - Un insight de métrica solo se genera si el `LaneDiff` relativo es de al menos **10 %** y el % de partidas superando al rival va en el mismo sentido.
+    - Ante igual prioridad, el orden es determinista (más partidas primero, después tipo, rol, clase y métrica).
   - **R4 – Sin culpas ajenas:** el sistema no atribuye derrotas a compañeros ni muestra Riot IDs de otros jugadores.
 - CA4: Reporte cacheado por cuenta; se invalida al terminar una sincronización.
 
@@ -248,10 +253,16 @@ Champion (catálogo)
 `RawMatchPayload` (Infrastructure, no dominio): JSON crudo de Match y Timeline en `jsonb`, para poder recalcular métricas nuevas sin volver a pedir a Riot. Relación 1:1 **unidireccional por `MatchId`**: `Match` no tiene propiedad de navegación hacia `RawMatchPayload`, para que las consultas analíticas nunca carguen los payloads `jsonb` pesados (ADR-008).
 
 ### 6.2 Value objects relevantes
-`Puuid`, `RiotId` (valida largo de gameName 3–16 y tagLine 3–5, sin `#`), `MatchId`, `PatchVersion`, `Role`, `Queue`, `ChampionClass`, `Segment` (combinación de dimensiones, igualdad estructural), `WinRate` (victorias, partidas, `Value`, `WilsonLower`, `WilsonUpper`), `MetricValue`, `EffectSize`.
+`Puuid`, `RiotId` (`GameName` de 3–16 caracteres que **admite espacios internos**, ej. `DON IBARRA#TAXI`; `TagLine` de 3–5 caracteres sin espacios; ninguno contiene `#`. En la URL de Account-V1 los espacios se codifican; Riot resuelve sin distinguir mayúsculas), `MatchId`, `PatchVersion`, `Role`, `Queue`, `ChampionClass`, `Segment` (combinación de dimensiones, igualdad estructural), `WinRate` (victorias, partidas, `Value`, `WilsonLower`, `WilsonUpper`), `MetricValue`, `EffectSize`.
 
 ### 6.3 Catálogo de métricas por rol
-Fuente: `info.participants[]` de Match-V5, su objeto `challenges` y las `participantFrames` de la timeline. **Los campos de `challenges` se verifican en el spike S-02**; si alguno no está presente en las partidas reales, se reemplaza por su cálculo a partir de campos base o se quita.
+Fuente: `info.participants[]` de Match-V5, su objeto `challenges` y las `participantFrames` de la timeline (`frameInterval` = 60 s, así que el minuto N es `frames[N]`).
+
+**Verificado en los spikes S-02 y S-03** (`docs/spikes.md`, 100 partidas a lo largo de 365 días):
+- `challenges.killParticipation` y `challenges.teamDamagePercentage` están presentes en el **100 %** de los participantes de partidas válidas (930/930). Los fallbacks de la tabla se mantienen por defensa, con su test.
+- Todos los campos base de esta sección (`visionScore`, `neutralMinionsKilled`, `damageDealtToObjectives`, `timeCCingOthers`, etc.) están en el 100 % de los participantes.
+- `teamPosition` es **confiable en Flex**: 0/880 vacíos o distintos de `individualPosition`. Los vacíos aparecen **solo en remakes**, por eso el filtro de remakes (RF-07 CA4) se aplica **antes** de clasificar por rol (RF-07 CA3).
+- Hay Timeline-V5 para el 100 % de las partidas, incluidas las de hace 364 días, con frame del minuto 15 en todas las de 16 min o más.
 
 Métricas comunes (todos los roles):
 
@@ -262,19 +273,23 @@ Métricas comunes (todos los roles):
 | `DamageShare` | `challenges.teamDamagePercentage` (fallback: daño a campeones / daño del equipo) |
 | `GoldPerMin` | `goldEarned / minutos` |
 | `VisionPerMin` | `visionScore / minutos` |
-| `GoldDiff@15` | timeline: oro propio − oro rival de línea al minuto 15 |
+| `GoldDiff@15` | timeline: oro propio − oro rival de línea al minuto 15 (ver nota de métricas de timeline) |
 
 Métricas específicas:
 
 | Rol | Métricas |
 |---|---|
 | Top | `CsDiff@10`, `XpDiff@15`, `SoloKills`, `TurretPlatesTaken`, `DamageToBuildings` |
-| Jungle | `JungleCsPerMin` (`neutralMinionsKilled`/min), `ObjectiveDamage` (`damageDealtToObjectives`), `DragonKills`+`BaronKills` participadas, `ControlWardsPlaced`, `XpDiff@15` |
+| Jungle | `JungleCsPerMin` (`neutralMinionsKilled`/min), `ObjectiveDamage` (`damageDealtToObjectives`), `EpicMonsterKills` (`dragonKills + baronKills`), `ControlWardsPlaced`, `XpDiff@15` |
 | Mid | `CsDiff@10`, `CsPerMin`, `SoloKills`, `DamagePerMin` |
 | Bottom | `CsPerMin`, `CsDiff@10`, `DamagePerGold` (daño a campeones / oro), `DamageShare` (peso doble) |
 | Support | `VisionPerMin` (peso doble), `ControlWardsPlaced`, `WardsKilled`, `TimeCCingOthers`/min, `AssistsPerMin` |
 
 El catálogo vive en **Domain** como datos (`MetricCatalog`), no como `if` dispersos. Cada métrica declara: id, nombre visible, sentido (`HigherIsBetter`/`LowerIsBetter`), si requiere timeline, y roles donde aplica.
+
+Definiciones cerradas al implementar Domain:
+- **Métricas de timeline:** el catálogo y la tabla `participants` guardan el **valor propio** de cada participante (`GoldAt15`, `CsAt10`, `XpAt15`, …). Las métricas `…Diff@N` de las tablas son la diferencia contra el rival de línea, que calcula `LaneComparison` por partida (`LaneDiff`). Así el mismo dato sirve para comparar contra el rival y para los factores de victoria.
+- **`EpicMonsterKills`** = `dragonKills + baronKills` del participante (los que aseguró él). "Participadas" pediría `challenges.dragonTakedowns`/`baronTakedowns`, que no se verificaron en los spikes; queda en el plan de evolución.
 
 ### 6.4 Servicios de dominio (puros, sin I/O — núcleo del TDD)
 
@@ -415,7 +430,7 @@ LeagueOfKnowledge.sln
 | Capa | Paquetes |
 |---|---|
 | Application | `MediatR` **12.4.1** (ver nota), `FluentValidation`, `FluentValidation.DependencyInjectionExtensions` |
-| Infrastructure | `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`, `Microsoft.Extensions.Http.Resilience`, `Microsoft.Extensions.AI` + el cliente del proveedor elegido (ADR-004) |
+| Infrastructure | `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`, `Microsoft.Extensions.Http.Resilience`, `Microsoft.Extensions.AI` y **`Google.GenAI` 2.3.0** (SDK oficial de Gemini con adaptador `IChatClient`; ver §10.7 y ADR-004) |
 | Api | `Microsoft.AspNetCore.OpenApi`, `Swashbuckle.AspNetCore.SwaggerUI` (o Scalar), `Serilog.AspNetCore`, `Asp.Versioning.Mvc`, `Asp.Versioning.Mvc.ApiExplorer` y `Asp.Versioning.OpenApi` (un documento OpenAPI por versión) |
 | Tests | `xunit`, `FluentAssertions` **7.2.0** (ver nota), `NSubstitute`, `Microsoft.AspNetCore.Mvc.Testing`, `Testcontainers.PostgreSql`, `WireMock.Net`, `NetArchTest.Rules`, `coverlet.collector` |
 
@@ -500,10 +515,11 @@ System prompt (resumen; versión completa en `Infrastructure/Ai/Prompts`): rol d
 | Rango actual | `GET /lol/league/v4/entries/by-puuid/{puuid}` | `{platform}.api.riotgames.com` (LAS = `la2`) |
 | Campeones | `https://ddragon.leagueoflegends.com/api/versions.json` y `/cdn/{version}/data/es_AR/champion.json` | Data Dragon |
 
-- Header `X-Riot-Token` con la clave desde configuración.
+- Header `X-Riot-Token` con la clave desde configuración y **`User-Agent` propio** (ej. `LeagueOfKnowledge/1.0`). Riot está detrás de Cloudflare, que rechaza con `403` (*error code: 1010*) los pedidos con el `User-Agent` por defecto de algunas librerías (detectado en los spikes del día 1).
 - `RiotRateLimiter`: dos ventanas deslizantes (20/1 s, 100/120 s) por host, implementado con `System.Threading.RateLimiting` y con margen (ej. 90/120 s).
-- `429`: esperar `Retry-After` y reintentar; `5xx`: reintento exponencial (máx. 3) vía `Microsoft.Extensions.Http.Resilience`; `403`: clave vencida → el job pasa a `Failed` con motivo "clave de Riot inválida o vencida".
-- Retención: las partidas se conservan ~2 años y las timelines ~1 año en Riot (verificado contra documentación comunitaria; confirmar en S-02).
+- `429`: esperar `Retry-After` y reintentar; `5xx`: reintento exponencial (máx. 3) vía `Microsoft.Extensions.Http.Resilience`; `403` de Riot (cuerpo JSON `status`): clave vencida → el job pasa a `Failed` con motivo "clave de Riot inválida o vencida". Un `403` de Cloudflare (cuerpo `error code: 1010`) no es un problema de clave y se registra como error de configuración del cliente.
+- Retención: las partidas se conservan ~2 años en Riot. **S-02 confirmó timelines disponibles en toda la ventana de 365 días** (100/100, incluida una de hace 364 días).
+- **Tiempo de ingesta medido (S-04):** 100 partidas con sus timelines en 249,8 s, sin `429`, con margen 19/1 s y 95/120 s. El cuello de botella es la ventana de 100 cada 2 min: la sincronización anual de la cuenta de prueba (481 partidas) lleva unos 20 min y la de 600 partidas, unos 25 min (cumple RNF-02).
 
 ### 10.2 Ingesta en segundo plano (ADR-005)
 - `ISyncQueue` (Application) implementado con `Channel<Guid>` acotado (Infrastructure).
@@ -529,6 +545,13 @@ Servicios: `db` (postgres:17, healthcheck), `api` (build multi-stage, depende de
 
 ### 10.6 CI (GitHub Actions — ADR-003)
 `.github/workflows/ci.yml` en cada push y PR: `dotnet restore` → `dotnet build -c Release --no-restore` (warnings como errores en Domain/Application) → `dotnet test` con cobertura (coverlet) → publicar reporte → build del cliente → `docker compose build` como verificación. Los tests de integración usan Testcontainers (Docker disponible en `ubuntu-latest`).
+
+### 10.7 Proveedor de IA (ADR-004, spike S-05)
+- **Implementación:** `Google.GenAI` 2.3.0 (`client.AsIChatClient(modelo)`) detrás de `IChatClient`, con `ChatClientBuilder().UseFunctionInvocation()` y un máximo de 5 iteraciones. Application solo conoce `IAskAssistant` e `IChatClient`.
+- **Modelo:** `gemini-3.5-flash-lite`, configurable con `AI__MODEL` y nunca fijo en el código. Medido en S-05: 2–4 s con una llamada a tool, ~1 s sin tool, cita bien los números de la tool y responde "no tengo ese dato" cuando corresponde. `gemini-2.5-flash` ya no está disponible para claves nuevas.
+- **Descartado:** el endpoint compatible con OpenAI (`/v1beta/openai/`) con `Microsoft.Extensions.AI.OpenAI`. Con los modelos Gemini 3, la segunda vuelta del tool calling falla con `400` *"Function call is missing a thought_signature"*, porque el SDK de OpenAI para .NET descarta esa firma.
+- **Trazabilidad (RF-14 CA4):** "basado en: …" se arma con las tools que **realmente se ejecutaron**. En S-05 el modelo llegó a pedir una tool que no existía.
+- **Configuración:** `AI__PROVIDER=Gemini`, `AI__APIKEY`, `AI__MODEL`. `AI__ENDPOINT` solo se usa para el perfil local `ollama`.
 
 ---
 
