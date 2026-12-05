@@ -1,0 +1,30 @@
+# ADR-001 · Clean Architecture con CQRS (MediatR)
+
+- **Estado:** Aceptado
+- **Fecha:** día 1
+- **Relación con la cursada:** MDA / MIDAS (PIM–PSM) → Clean Architecture; MVC + AJAX → CQRS con controllers delgados.
+
+## Contexto
+El núcleo de valor de Lectura es un **motor de análisis** (segmentación, comparación con el rival de línea, factores de victoria, reglas de devolución). Ese motor tiene que ser testeable sin red ni base de datos, y debe sobrevivir a cambios en la API de Riot, en el proveedor de IA o en la base de datos. La consigna exige Clean Architecture completa con Domain, Application, Infrastructure, Presentation y Tests.
+
+## Decisión
+- Cuatro proyectos de producción (`Domain`, `Application`, `Infrastructure`, `Api`) y proyectos de test por capa.
+- **Domain** (equivalente al PIM): entidades, value objects y **servicios de dominio puros** con todo el motor de contexto. Sin dependencias externas.
+- **Application:** casos de uso como Commands/Queries de MediatR, validación con FluentValidation en un pipeline behavior y **puertos** (`IRiotGateway`, `IMatchRepository`, `ISyncQueue`, `IChampionCatalog`, `IAskAssistant`, `IClock`).
+- **Infrastructure** (equivalente al PSM): EF Core/PostgreSQL, cliente de Riot, Data Dragon, worker de ingesta, adaptador de IA.
+- **Api:** controllers delgados que solo traducen HTTP ↔ Command/Query.
+- Separación lectura/escritura (CQRS) a nivel de modelos: los Commands mutan agregados; las Queries devuelven DTOs de lectura proyectados.
+- Las reglas de dependencia se verifican con un **test de arquitectura**.
+
+## Alternativas consideradas
+| Alternativa | Por qué no |
+|---|---|
+| Capas tradicionales (N-tier) | El motor terminaría acoplado a EF Core y a los DTOs de Riot; difícil de testear. |
+| Vertical slices sin capas | Válido, pero la consigna exige Clean Architecture explícita. |
+| Servicios de aplicación sin MediatR | Menos ceremonia, pero se pierde el pipeline de behaviors (validación, logging) y la correspondencia con lo visto en la cursada. |
+
+## Consecuencias
+- (+) El motor de análisis se desarrolla con TDD puro y rápido.
+- (+) Cambiar de proveedor de IA o de base de datos no toca Domain ni Application.
+- (−) Más proyectos y mapeos (DTO de Riot → dominio → DTO de respuesta). Se acepta.
+- **Licencia de MediatR:** desde 2025 las versiones nuevas son comerciales con licencia gratuita para ciertos usos. Al instalar, verificar la licencia vigente y registrar acá la versión elegida: `_____`.
