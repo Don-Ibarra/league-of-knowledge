@@ -1,6 +1,6 @@
 # ADR-004 · Tecnología no estándar: integración con un LLM con tool calling
 
-- **Estado:** Aceptado (proveedor a definir en el spike S-05)
+- **Estado:** Aceptado (proveedor confirmado en el spike S-05, día 1)
 - **Fecha:** Día 1 (2026-12-05)
 - **Tipo:** Tecnología no estándar de la consigna (exactamente una).
 
@@ -27,7 +27,13 @@ El riesgo conocido de los LLM es que **inventan números** con total seguridad. 
 | Proveedor en la nube (ej. OpenAI, Anthropic, Gemini) | Mejor calidad de tool calling; requiere clave y tiene costo por uso. |
 | Modelo local con Ollama en Docker Compose | Sin clave ni costo, reproducible; imagen pesada y tool calling menos confiable en modelos chicos. |
 
-Decisión de proveedor tras S-05: `_____`. Si es en la nube, el compose incluye un perfil opcional `ollama` como alternativa sin clave.
+### Proveedor validado en S-05 (ver `docs/spikes.md`)
+- **Proveedor:** Google Gemini (API de Google AI Studio, nube).
+- **Modelo:** `gemini-3.5-flash-lite`. Respondió en 2–4 s con una llamada a tool y en ~1 s cuando no hacía falta, citando bien los números de la tool. `gemini-3.5-flash` acertó igual pero tardó entre 17 y 65 s, demasiado para `/ask`. `gemini-2.5-flash` ya no está disponible para claves nuevas (`404`).
+- **Paquete:** **`Google.GenAI` 2.3.0**, el SDK oficial de Google (Apache-2.0), con su adaptador `IChatClient` (`client.AsIChatClient(modelo)`), sobre `Microsoft.Extensions.AI` 10.11.1 y `UseFunctionInvocation()`. Va en Infrastructure.
+- **Descartado:** el endpoint compatible con OpenAI de Gemini (`/v1beta/openai/`) con `Microsoft.Extensions.AI.OpenAI`. La primera llamada a la tool funciona, pero la segunda vuelta falla con `400`: *"Function call is missing a thought_signature"*. Los modelos Gemini 3 exigen que se devuelva esa firma y el SDK de OpenAI para .NET la descarta.
+- **Configuración:** `AI__PROVIDER=Gemini`, `AI__MODEL=gemini-3.5-flash-lite`, `AI__APIKEY`. `AI__ENDPOINT` no se usa con el SDK nativo y queda para el perfil `ollama`.
+- Si no hay clave de IA, el compose puede levantar el perfil opcional `ollama` como alternativa sin costo (punto 6: sin proveedor, `/ask` responde `503`).
 
 ## Por qué no es cosmético
 La IA está acotada por diseño a una capa de **explicación y exploración** sobre un motor verificable. Ese es el patrón (*tool-augmented generation* con fuentes determinísticas) que permite usar LLMs en productos donde los datos tienen que ser correctos.
@@ -37,3 +43,5 @@ La IA está acotada por diseño a una capa de **explicación y exploración** so
 - (+) Los tests de Application cubren el handler con un `IChatClient` falso (sin red).
 - (−) Dependencia de un proveedor externo; costo por uso; latencia de segundos en `/ask`.
 - (−) Superficie de ataque nueva (prompt injection), mitigada por herramientas de solo lectura y cuenta fija.
+- (−) En S-05 (`gemini-3.5-flash` por el endpoint OpenAI) el modelo pidió una tool que no le habíamos dado (`get_champion_stats`). `FunctionInvokingChatClient` no la ejecuta porque no está registrada. Aun así, el handler de `/ask` tiene que informar en "basado en" solo las tools que realmente se ejecutaron, nunca los nombres que propone el modelo, y el caso se cubre con un test.
+- (−) Los nombres de modelo de Gemini cambian rápido: el modelo queda en configuración (`AI__MODEL`), nunca en el código.

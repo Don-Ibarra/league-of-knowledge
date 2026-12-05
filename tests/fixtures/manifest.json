@@ -1,0 +1,125 @@
+{
+  "puuidCuentaAnalizada": "dbbb80373d708bafbb3aa92fcde7480a2425d127aa30b023ec0ea5006dbcb57ccuentaanalizad",
+  "partidas": [
+    {
+      "archivo": "LA2_9000000001.json",
+      "motivo": "Partida más antigua de la ventana (parche anterior)",
+      "queueId": 440,
+      "fecha": "2025-12-07",
+      "parche": "15.24",
+      "duracionSegundos": 1381,
+      "esRemake": false,
+      "cuentaAnalizada": {
+        "participantId": 3,
+        "teamPosition": "MIDDLE",
+        "championName": "Sylas",
+        "win": true
+      }
+    },
+    {
+      "archivo": "LA2_9000000002.json",
+      "motivo": "Remake con teamPosition vacío",
+      "queueId": 440,
+      "fecha": "2026-04-01",
+      "parche": "16.7",
+      "duracionSegundos": 151,
+      "esRemake": true,
+      "cuentaAnalizada": {
+        "participantId": 7,
+        "teamPosition": "JUNGLE",
+        "championName": "Skarner",
+        "win": true
+      }
+    },
+    {
+      "archivo": "LA2_9000000003.json",
+      "motivo": "Flex, TOP",
+      "queueId": 440,
+      "fecha": "2026-08-28",
+      "parche": "16.17",
+      "duracionSegundos": 1787,
+      "esRemake": false,
+      "cuentaAnalizada": {
+        "participantId": 6,
+        "teamPosition": "TOP",
+        "championName": "Nasus",
+        "win": true
+      }
+    },
+    {
+      "archivo": "LA2_9000000004.json",
+      "motivo": "Flex, JUNGLE",
+      "queueId": 440,
+      "fecha": "2026-11-06",
+      "parche": "16.22",
+      "duracionSegundos": 1587,
+      "esRemake": false,
+      "cuentaAnalizada": {
+        "participantId": 2,
+        "teamPosition": "JUNGLE",
+        "championName": "DrMundo",
+        "win": true
+      }
+    },
+    {
+      "archivo": "LA2_9000000005.json",
+      "motivo": "Flex, UTILITY",
+      "queueId": 440,
+      "fecha": "2026-11-14",
+      "parche": "16.22",
+      "duracionSegundos": 2427,
+      "esRemake": false,
+      "cuentaAnalizada": {
+        "participantId": 5,
+        "teamPosition": "UTILITY",
+        "championName": "Leona",
+        "win": true
+      }
+    },
+    {
+      "archivo": "LA2_9000000006.json",
+      "motivo": "Flex, MIDDLE",
+      "queueId": 440,
+      "fecha": "2026-11-18",
+      "parche": "16.22",
+      "duracionSegundos": 1395,
+      "esRemake": false,
+      "cuentaAnalizada": {
+        "participantId": 3,
+        "teamPosition": "MIDDLE",
+        "championName": "Hwei",
+        "win": true
+      }
+    },
+    {
+      "archivo": "LA2_9000000007.json",
+      "motivo": "Flex, BOTTOM",
+      "queueId": 440,
+      "fecha": "2026-11-19",
+      "parche": "16.23",
+      "duracionSegundos": 2018,
+      "esRemake": false,
+      "cuentaAnalizada": {
+        "participantId": 9,
+        "teamPosition": "BOTTOM",
+        "championName": "Smolder",
+        "win": false
+      }
+    },
+    {
+      "archivo": "LA2_9000000008.json",
+      "motivo": "Solo/Duo",
+      "queueId": 420,
+      "fecha": "2026-12-05",
+      "parche": "16.23",
+      "duracionSegundos": 1555,
+      "esRemake": false,
+      "cuentaAnalizada": {
+        "participantId": 3,
+        "teamPosition": "MIDDLE",
+        "championName": "Akshan",
+        "win": false
+      }
+    }
+  ]
+}
