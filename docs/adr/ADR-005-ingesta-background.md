@@ -1,6 +1,7 @@
 # ADR-005 · Ingesta en segundo plano con BackgroundService + Channel
 
 - **Estado:** Aceptado
+- **Fecha:** Día 1 (2026-12-05)
 
 ## Contexto
 Descargar un año de partidas ranked (~600 partidas + timelines ≈ 1.200 llamadas) con una clave personal de Riot (20 req/s, 100 req/2 min) lleva ~25 minutos. No puede ocurrir dentro de un request HTTP.
@@ -9,6 +10,7 @@ Descargar un año de partidas ranked (~600 partidas + timelines ≈ 1.200 llamad
 - `StartSyncCommand` crea un `SyncJob` y lo encola en `ISyncQueue`, implementado con `Channel<Guid>` acotado.
 - `SyncWorker : BackgroundService` consume la cola y ejecuta `ProcessSyncJobCommand` (la lógica vive en Application).
 - Reanudación: al iniciar, los jobs `Pending`/`Running` se re-encolan; las partidas ya persistidas se saltean (idempotencia por `MatchId`).
+- Apagado del host: `SyncWorker` captura la `OperationCanceledException` que produce el `CancellationToken` de apagado (`stoppingToken`) **sin marcar el `SyncJob` como `Failed`**. El job queda en `Running` y se re-encola al reiniciar, lo que garantiza una reanudación limpia. Solo los errores reales (por ejemplo, `403` de Riot) llevan el job a `Failed`.
 - Rate limiting propio con `System.Threading.RateLimiting` (dos ventanas) + respeto de `Retry-After`.
 
 ## Por qué no Hangfire / Quartz

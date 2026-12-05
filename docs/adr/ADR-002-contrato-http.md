@@ -1,6 +1,7 @@
 # ADR-002 · Contrato HTTP: OpenAPI 3.1, ProblemDetails, versionado y localización
 
 - **Estado:** Aceptado
+- **Fecha:** Día 1 (2026-12-05)
 - **Relación con la cursada:** Usabilidad y accesibilidad (MEELS, 508) → calidad del contrato HTTP; API First / REST / JSON.
 
 ## Contexto

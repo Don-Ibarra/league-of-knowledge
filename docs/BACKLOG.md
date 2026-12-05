@@ -21,7 +21,7 @@ Formato: historia → RF de la spec → criterio de aceptación resumido. Priori
 | 13 | Como jugador, quiero saber cómo me fue contra mi rival de línea en cada rol | RF-08 | P0 | `rf-08` |
 | 14 | Como jugador, quiero una devolución por rol con lo que hago bien y lo que puedo ajustar | RF-12 | P0 | `rf-12` |
 | 15 | Como evaluador, quiero levantar el proyecto con datos de demo sin claves | §10.4 | P0 | `infra` |
-| 16 | Como jugador, quiero ver mi rango actual | RF-04 | P1 | `rf-04` |
+| 16 | Como jugador, quiero ver mi rango actual | RF-04 | P0 | `rf-04` |
 | 17 | Catálogo de campeones desde Data Dragon con overrides de clase | RF-15 | P0 | `rf-15` |
 
 ## Sprint 2 (días 8–14)

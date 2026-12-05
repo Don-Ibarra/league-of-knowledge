@@ -1,6 +1,7 @@
 # ADR-006 · El rival de línea como vara de comparación
 
 - **Estado:** Aceptado
+- **Fecha:** Día 1 (2026-12-05)
 
 ## Contexto
 Para decir que algo está "bien" o "mal" hace falta una referencia. Las herramientas existentes comparan contra el promedio de una liga, mezclando roles. Una alternativa evaluada fue comparar contra jugadores especialistas de alto elo de cada campeón.

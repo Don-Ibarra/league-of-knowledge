@@ -1,6 +1,7 @@
 # ADR-004 · Tecnología no estándar: integración con un LLM con tool calling
 
 - **Estado:** Aceptado (proveedor a definir en el spike S-05)
+- **Fecha:** Día 1 (2026-12-05)
 - **Tipo:** Tecnología no estándar de la consigna (exactamente una).
 
 ## Contexto

@@ -1,6 +1,7 @@
 # ADR-009 · Cliente SPA liviano (no Blazor WebAssembly)
 
-- **Estado:** Propuesto (confirmar en el equipo)
+- **Estado:** Aceptado (React + Vite + TypeScript, confirmado por el equipo)
+- **Fecha:** Día 1 (2026-12-05)
 
 ## Contexto
 La consigna exige un flujo Cliente → API → BD, pero el foco de evaluación es el backend. El cliente tiene que mostrar gráficos (curva de victorias netas), tablas y un chat.

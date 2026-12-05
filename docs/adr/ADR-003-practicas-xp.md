@@ -1,6 +1,7 @@
 # ADR-003 · Prácticas XP: TDD, CI, pair programming y propiedad colectiva
 
 - **Estado:** Aceptado
+- **Fecha:** Día 1 (2026-12-05)
 - **Relación con la cursada:** Extreme Programming; Scrum / Manifiesto Ágil.
 
 ## Contexto

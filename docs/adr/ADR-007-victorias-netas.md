@@ -1,6 +1,7 @@
 # ADR-007 · Victorias netas como proxy de progreso (no LP ni MMR)
 
 - **Estado:** Aceptado
+- **Fecha:** Día 1 (2026-12-05)
 
 ## Contexto
 El usuario quiere entender por qué sube o baja. La API de Riot **no** entrega LP ganados/perdidos por partida ni rango histórico: League-V4 solo devuelve el rango y los LP actuales. El MMR no es público. Los sitios que muestran historial de LP lo construyeron guardando snapshots durante años.

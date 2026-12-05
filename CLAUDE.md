@@ -1,4 +1,4 @@
-# CLAUDE.md — Instrucciones para trabajar en Lectura
+# CLAUDE.md — Instrucciones para trabajar en League of Knowledge
 
 ## Contexto
 Trabajo Práctico Final de "Metodologías y Desarrollos WEB" (UAI). Proyecto grupal (máx. 3 personas), evaluado en mesa de examen con demo en vivo y preguntas técnicas. Lo que se evalúa: originalidad (25 %), complejidad técnica (25 %), aplicación real (20 %), calidad de código (15 %) y presentación (15 %).
@@ -35,7 +35,7 @@ Trabajo Práctico Final de "Metodologías y Desarrollos WEB" (UAI). Proyecto gru
 ```bash
 dotnet build
 dotnet test
-dotnet ef migrations add <Nombre> -p src/Lectura.Infrastructure -s src/Lectura.Api
+dotnet ef migrations add <Nombre> -p src/LeagueOfKnowledge.Infrastructure -s src/LeagueOfKnowledge.Api
 docker compose up --build
 ```
 

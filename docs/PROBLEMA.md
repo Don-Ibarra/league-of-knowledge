@@ -1,4 +1,4 @@
-# Lectura — El problema
+# League of Knowledge — El problema
 
 ## Qué pasa hoy
 Gran parte de los jugadores de ranked de League of Legends consulta sitios como OP.GG, U.GG o Mobalytics para entender por qué suben o bajan de rango. Esas herramientas muestran mucha información, pero casi toda **agregada sobre la cuenta completa**: KDA, participación en kills, visión, oro, "índices de rendimiento" en forma de radar.
@@ -29,6 +29,6 @@ Ninguna separa la cuenta por lo que el jugador realmente juega ni respeta una es
 El jugador sigue mirando números que no sabe interpretar, toma decisiones equivocadas (abandona un rol que le funciona, insiste con un campeón que no) o directamente deja de intentar mejorar. Se pierde el valor de los datos que el juego ya genera en cada partida.
 
 ## Nuestra respuesta
-**Lectura** analiza el historial completo de una cuenta **por contexto**: separa rol, clase de campeón, rol principal vs. secundario y período; mide cada contexto contra **tu rival de línea** (mismo rol, misma partida, mismo elo); detecta **qué separa tus victorias de tus derrotas**; y devuelve conclusiones en lenguaje claro, con el número y la cantidad de partidas que las sostienen. Además permite **hacerle preguntas** a la cuenta en lenguaje natural, con una IA que solo puede usar los números que calcula el sistema.
+**League of Knowledge** analiza el historial completo de una cuenta **por contexto**: separa rol, clase de campeón, rol principal vs. secundario y período; mide cada contexto contra **tu rival de línea** (mismo rol, misma partida, mismo elo); detecta **qué separa tus victorias de tus derrotas**; y devuelve conclusiones en lenguaje claro, con el número y la cantidad de partidas que las sostienen. Además permite **hacerle preguntas** a la cuenta en lenguaje natural, con una IA que solo puede usar los números que calcula el sistema.
 
 No es 10 % mejor que un radar de estadísticas: es otra pregunta. No "¿cuánto KP tenés?", sino **"¿qué estás haciendo bien y qué te falta en cada cosa que jugás?"**.

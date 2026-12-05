@@ -1,8 +1,8 @@
-# Lectura — Especificación de implementación
+# League of Knowledge — Especificación de implementación
 
 > **Fuente única de verdad** del proyecto. Todo el código se genera y valida contra este documento y los ADRs de `docs/adr/`. Si algo del código contradice este documento, se corrige el código o se actualiza el documento con un ADR nuevo, nunca en silencio.
 >
-> "Lectura" es un nombre de trabajo (de *lectura de juego*). Se puede renombrar reemplazando el prefijo de los proyectos.
+> El nombre del proyecto es **League of Knowledge**. Los proyectos y namespaces usan el prefijo `LeagueOfKnowledge.*`.
 
 | Campo | Valor |
 |---|---|
@@ -30,7 +30,7 @@ Una aplicación web que ingiere **el historial completo de una cuenta** y lo ana
 Principio rector: **respetar la estrategia del jugador**. Si una estrategia (ej.: ADC magos + mid + soporte de iniciación) le da victorias netas positivas, el sistema no recomienda abandonarla; recomienda ajustes dentro de ella.
 
 ### 1.3 Pitch (30 segundos)
-"Mobalytics te dice que hacés pocos 1v1. Pero jugaste 140 partidas de jungla y 200 entre mid, ADC y soporte: ese número no significa nada. Lectura separa tu cuenta por lo que realmente jugás, te compara en cada contexto contra tu rival directo y te dice, en criollo: jungla la venís jugando bien pero llegás atrás de oro al 15; en botlane tus magos funcionan, seguí; y empezaste a subir en agosto, cuando dejaste de jugar tiradores."
+"Mobalytics te dice que hacés pocos 1v1. Pero jugaste 140 partidas de jungla y 200 entre mid, ADC y soporte: ese número no significa nada. League of Knowledge separa tu cuenta por lo que realmente jugás, te compara en cada contexto contra tu rival directo y te dice, en criollo: jungla la venís jugando bien pero llegás atrás de oro al 15; en botlane tus magos funcionan, seguí; y empezaste a subir en agosto, cuando dejaste de jugar tiradores."
 
 ### 1.4 Usuario objetivo
 Jugador de ranked (Hierro a Diamante) que juega más de un rol o un pool variado, que quiere mejorar y no tiene la experiencia para interpretar estadísticas crudas.
@@ -155,7 +155,7 @@ Encola un trabajo de sincronización que descarga el historial ranked de los úl
 
 ### RF-13 · Puntos de quiebre (feature sorpresa)
 - CA1: Calcula la curva de victorias netas en el tiempo (por partida y agregada por semana).
-- CA2: Detecta hasta 3 puntos de quiebre: momentos donde la pendiente de la curva (ventana móvil de 20 partidas) cambia de signo o de magnitud más allá de un umbral configurable.
+- CA2: Detecta hasta 3 puntos de quiebre: momentos donde la pendiente de la curva (ventana móvil de 20 partidas) cambia de signo o de magnitud más allá de un umbral configurable. Los puntos detectados por `BreakPointDetector` deben estar separados entre sí por una **distancia mínima configurable** (por defecto **25 partidas**), para que una sola racha no consuma los 3 cupos con puntos casi consecutivos.
 - CA3: Para cada punto, compara las 30 partidas previas con las 30 posteriores: cambio en distribución de roles, clases y campeones, y en las métricas clave. Devuelve una explicación: "Desde el 12/08 tu curva pasó de −0,2 a +0,4 victorias netas por partida. En ese período pasaste de 45 % a 10 % de partidas de jungla y empezaste a jugar Brand y Zyra en soporte."
 - CA4: Lenguaje de correlación, nunca de causalidad ("coincide con", no "porque").
 
@@ -245,7 +245,7 @@ Champion (catálogo)
   Class: ChampionClass (primer tag u override)
 ```
 
-`RawMatchPayload` (Infrastructure, no dominio): JSON crudo de Match y Timeline en `jsonb`, para poder recalcular métricas nuevas sin volver a pedir a Riot.
+`RawMatchPayload` (Infrastructure, no dominio): JSON crudo de Match y Timeline en `jsonb`, para poder recalcular métricas nuevas sin volver a pedir a Riot. Relación 1:1 **unidireccional por `MatchId`**: `Match` no tiene propiedad de navegación hacia `RawMatchPayload`, para que las consultas analíticas nunca carguen los payloads `jsonb` pesados (ADR-008).
 
 ### 6.2 Value objects relevantes
 `Puuid`, `RiotId` (valida largo de gameName 3–16 y tagLine 3–5, sin `#`), `MatchId`, `PatchVersion`, `Role`, `Queue`, `ChampionClass`, `Segment` (combinación de dimensiones, igualdad estructural), `WinRate` (victorias, partidas, `Value`, `WilsonLower`, `WilsonUpper`), `MetricValue`, `EffectSize`.
@@ -319,21 +319,21 @@ El catálogo vive en **Domain** como datos (`MetricCatalog`), no como `if` dispe
 
 ```mermaid
 flowchart TB
-    subgraph Presentation["Lectura.Api (Presentation)"]
+    subgraph Presentation["LeagueOfKnowledge.Api (Presentation)"]
         C[Controllers delgados] --> M[MediatR ISender]
         MW[Middleware: ProblemDetails, rate limiting, auth, correlation id]
     end
-    subgraph Application["Lectura.Application"]
+    subgraph Application["LeagueOfKnowledge.Application"]
         CMD[Commands + Handlers]
         QRY[Queries + Handlers]
         VAL[FluentValidation + Pipeline behaviors]
         PORTS[Puertos: IRiotGateway, IMatchRepository, ISyncQueue, IChampionCatalog, IAskAssistant, IClock]
     end
-    subgraph Domain["Lectura.Domain"]
+    subgraph Domain["LeagueOfKnowledge.Domain"]
         ENT[Entidades y VOs]
         SRV[Servicios de dominio: motor de contexto]
     end
-    subgraph Infrastructure["Lectura.Infrastructure"]
+    subgraph Infrastructure["LeagueOfKnowledge.Infrastructure"]
         EF[EF Core + Npgsql: DbContext, repositorios, migraciones]
         RIOT[RiotGateway: HttpClient + rate limiter + resiliencia]
         DD[DataDragonClient]
@@ -357,9 +357,9 @@ flowchart TB
 ### 7.2 Estructura de la solución
 
 ```
-Lectura.sln
+LeagueOfKnowledge.sln
 ├── src/
-│   ├── Lectura.Domain/
+│   ├── LeagueOfKnowledge.Domain/
 │   │   ├── Accounts/        (TrackedAccount, RankSnapshot, RiotId, Puuid)
 │   │   ├── Matches/         (Match, ParticipantPerformance, PerformanceStats, LaneTimelineStats)
 │   │   ├── Sync/            (SyncJob, SyncStatus)
@@ -367,7 +367,7 @@ Lectura.sln
 │   │   ├── Analysis/        (MetricCatalog, Segmenter, LaneComparison, WinFactorAnalyzer, …)
 │   │   ├── Insights/        (Insight, InsightType, InsightEngine, reglas)
 │   │   └── Common/          (Result, DomainException, WilsonInterval)
-│   ├── Lectura.Application/
+│   ├── LeagueOfKnowledge.Application/
 │   │   ├── Abstractions/    (puertos)
 │   │   ├── Accounts/        (RegisterAccount, GetAccountSummary)
 │   │   ├── Sync/            (StartSync, GetSyncStatus, ProcessSyncJob)
@@ -375,14 +375,14 @@ Lectura.sln
 │   │   ├── Ask/             (AskQuestion)
 │   │   ├── Behaviors/       (ValidationBehavior, LoggingBehavior)
 │   │   └── DependencyInjection.cs
-│   ├── Lectura.Infrastructure/
-│   │   ├── Persistence/     (LecturaDbContext, Configurations, Repositories, Migrations)
+│   ├── LeagueOfKnowledge.Infrastructure/
+│   │   ├── Persistence/     (LeagueOfKnowledgeDbContext, Configurations, Repositories, Migrations)
 │   │   ├── Riot/            (RiotGateway, RiotRateLimiter, DTOs de Riot, mapeo a dominio)
 │   │   ├── DataDragon/
 │   │   ├── Sync/            (SyncQueue con Channel<T>, SyncWorker : BackgroundService)
 │   │   ├── Ai/              (AskAssistant, definición de tools, prompts)
 │   │   └── DependencyInjection.cs
-│   └── Lectura.Api/
+│   └── LeagueOfKnowledge.Api/
 │       ├── Controllers/
 │       ├── Contracts/       (DTOs de request/response)
 │       ├── Middleware/
@@ -390,10 +390,10 @@ Lectura.sln
 │       └── Program.cs
 ├── client/                  (SPA — ver ADR-009)
 ├── tests/
-│   ├── Lectura.Domain.Tests/
-│   ├── Lectura.Application.Tests/
-│   ├── Lectura.Architecture.Tests/
-│   └── Lectura.Api.IntegrationTests/   (WebApplicationFactory + Testcontainers PostgreSQL + WireMock.Net para Riot)
+│   ├── LeagueOfKnowledge.Domain.Tests/
+│   ├── LeagueOfKnowledge.Application.Tests/
+│   ├── LeagueOfKnowledge.Architecture.Tests/
+│   └── LeagueOfKnowledge.Api.IntegrationTests/   (WebApplicationFactory + Testcontainers PostgreSQL + WireMock.Net para Riot)
 ├── seed/                    (dump de demo, ver §10.4)
 ├── docs/
 │   ├── PROBLEMA.md
@@ -414,19 +414,21 @@ Lectura.sln
 ### 7.3 Paquetes previstos
 | Capa | Paquetes |
 |---|---|
-| Application | `MediatR` (ver nota), `FluentValidation`, `FluentValidation.DependencyInjectionExtensions` |
+| Application | `MediatR` **12.4.1** (ver nota), `FluentValidation`, `FluentValidation.DependencyInjectionExtensions` |
 | Infrastructure | `Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design`, `Microsoft.Extensions.Http.Resilience`, `Microsoft.Extensions.AI` + el cliente del proveedor elegido (ADR-004) |
-| Api | `Microsoft.AspNetCore.OpenApi`, `Swashbuckle.AspNetCore.SwaggerUI` (o Scalar), `Serilog.AspNetCore`, `Asp.Versioning.Mvc` |
-| Tests | `xunit`, `FluentAssertions` o `Shouldly`, `NSubstitute`, `Microsoft.AspNetCore.Mvc.Testing`, `Testcontainers.PostgreSql`, `WireMock.Net`, `NetArchTest.Rules`, `coverlet.collector` |
+| Api | `Microsoft.AspNetCore.OpenApi`, `Swashbuckle.AspNetCore.SwaggerUI` (o Scalar), `Serilog.AspNetCore`, `Asp.Versioning.Mvc`, `Asp.Versioning.Mvc.ApiExplorer` y `Asp.Versioning.OpenApi` (un documento OpenAPI por versión) |
+| Tests | `xunit`, `FluentAssertions` **7.2.0** (ver nota), `NSubstitute`, `Microsoft.AspNetCore.Mvc.Testing`, `Testcontainers.PostgreSql`, `WireMock.Net`, `NetArchTest.Rules`, `coverlet.collector` |
 
-> **Nota MediatR:** desde 2025 las versiones nuevas de MediatR tienen licencia comercial (con licencia gratuita para casos no comerciales/pequeños). Verificar la licencia vigente al instalar; alternativa: fijar la última versión open source. Registrar la decisión en ADR-001.
+> **Nota de versiones:** los paquetes de Microsoft (EF Core, Npgsql, ASP.NET Core, `Microsoft.Extensions.*`) se mantienen en la línea **10.x**, alineados con el runtime de .NET 10. Las versiones 11.x apuntan a `net11.0` o arrastran dependencias 11.x. **FluentAssertions** se fija en 7.2.0, la última con licencia Apache 2.0: desde v8 la licencia es comercial. Es el mismo criterio que con MediatR.
+
+> **Nota MediatR:** desde 2025 las versiones nuevas de MediatR (v13+) tienen licencia comercial (con licencia gratuita para casos no comerciales/pequeños). Se fija **`MediatR` 12.4.1**, la última versión open source bajo licencia Apache 2.0. Decisión registrada en ADR-001.
 
 ---
 
 ## 8. Seguridad
 
 ### 8.1 Checklist OWASP API Security Top 10 (2023) → `docs/OWASP-CHECKLIST.md`
-| Riesgo | Medida en Lectura |
+| Riesgo | Medida en League of Knowledge |
 |---|---|
 | API1 Broken Object Level Authorization | Recursos de cuenta solo accesibles por `accountId` existente; no se exponen PUUIDs de terceros (se guardan hasheados). |
 | API2 Broken Authentication | Endpoints de escritura (registrar cuenta, sincronizar) requieren `X-Admin-Key` validada con comparación en tiempo constante; la clave viene de variable de entorno. |
@@ -441,7 +443,7 @@ Lectura.sln
 | LLM (extra) | Mitigación de prompt injection: system prompt fijo, la pregunta del usuario va como mensaje de usuario, herramientas de solo lectura, sin acceso a datos fuera de la cuenta analizada. |
 
 ### 8.2 Secretos (variables de entorno, ver `.env.example`)
-`RIOT__APIKEY`, `RIOT__PLATFORM` (default `LA2`), `RIOT__REGIONALROUTE` (default `americas`), `ADMIN__APIKEY`, `AI__PROVIDER`, `AI__APIKEY`, `AI__MODEL`, `AI__ENDPOINT`, `CONNECTIONSTRINGS__LECTURA`, `CLIENT__ORIGIN`.
+`RIOT__APIKEY`, `RIOT__PLATFORM` (default `LA2`), `RIOT__REGIONALROUTE` (default `americas`), `ADMIN__APIKEY`, `AI__PROVIDER`, `AI__APIKEY`, `AI__MODEL`, `AI__ENDPOINT`, `CONNECTIONSTRINGS__LEAGUEOFKNOWLEDGE`, `CLIENT__ORIGIN`.
 
 ---
 
@@ -512,6 +514,7 @@ System prompt (resumen; versión completa en `Infrastructure/Ai/Prompts`): rol d
 ### 10.3 Persistencia
 - PostgreSQL 17 + EF Core 10 (Npgsql). Migraciones en Infrastructure; se aplican al iniciar en Development y por comando en el compose.
 - Tablas: `accounts`, `rank_snapshots`, `sync_jobs`, `matches`, `participants` (métricas en columnas para consultas; timeline stats en columnas nulables), `raw_match_payloads` (`jsonb`), `champions`, `champion_class_overrides`, `ask_logs` (pregunta, tools usadas, latencia, sin datos sensibles).
+- `raw_match_payloads` usa `match_id` como clave primaria y foránea hacia `matches`, sin propiedad de navegación desde `Match` (relación 1:1 unidireccional): las consultas analíticas no traen el `jsonb`; el payload solo se lee explícitamente al reprocesar.
 - Índices: `participants (match_id)`, `participants (puuid_hash)`, `matches (started_at)`, `matches (queue)`.
 - Cache del reporte: `IMemoryCache` por `accountId` + versión de datos (se invalida al completar sync).
 
@@ -600,7 +603,7 @@ Rotación de pares al menos una vez por sprint; todo PR revisado por otro integr
 | 5 | Defensa con demo en vivo | — |
 | X | X-Factor: **comparación técnica contra Mobalytics / OP.GG / U.GG** (tabla de trade-offs) — encaja con la tesis del proyecto | `docs/XFACTOR.md` |
 
-Mail: asunto `[TPF T123-41] Apellidos - Lectura`, con link al repo (acceso de lectura al docente), link al video, integrantes y ubicación de README, ADRs, plan de evolución y X-Factor. Enviar como máximo 2 días antes de la mesa.
+Mail: asunto `[TPF T123-41] Apellidos - League of Knowledge`, con link al repo (acceso de lectura al docente), link al video, integrantes y ubicación de README, ADRs, plan de evolución y X-Factor. Enviar como máximo 2 días antes de la mesa.
 
 ---
 

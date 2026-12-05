@@ -1,11 +1,11 @@
 # ADR-001 · Clean Architecture con CQRS (MediatR)
 
 - **Estado:** Aceptado
-- **Fecha:** día 1
+- **Fecha:** Día 1 (2026-12-05)
 - **Relación con la cursada:** MDA / MIDAS (PIM–PSM) → Clean Architecture; MVC + AJAX → CQRS con controllers delgados.
 
 ## Contexto
-El núcleo de valor de Lectura es un **motor de análisis** (segmentación, comparación con el rival de línea, factores de victoria, reglas de devolución). Ese motor tiene que ser testeable sin red ni base de datos, y debe sobrevivir a cambios en la API de Riot, en el proveedor de IA o en la base de datos. La consigna exige Clean Architecture completa con Domain, Application, Infrastructure, Presentation y Tests.
+El núcleo de valor de League of Knowledge es un **motor de análisis** (segmentación, comparación con el rival de línea, factores de victoria, reglas de devolución). Ese motor tiene que ser testeable sin red ni base de datos, y debe sobrevivir a cambios en la API de Riot, en el proveedor de IA o en la base de datos. La consigna exige Clean Architecture completa con Domain, Application, Infrastructure, Presentation y Tests.
 
 ## Decisión
 - Cuatro proyectos de producción (`Domain`, `Application`, `Infrastructure`, `Api`) y proyectos de test por capa.
@@ -27,4 +27,4 @@ El núcleo de valor de Lectura es un **motor de análisis** (segmentación, comp
 - (+) El motor de análisis se desarrolla con TDD puro y rápido.
 - (+) Cambiar de proveedor de IA o de base de datos no toca Domain ni Application.
 - (−) Más proyectos y mapeos (DTO de Riot → dominio → DTO de respuesta). Se acepta.
-- **Licencia de MediatR:** desde 2025 las versiones nuevas son comerciales con licencia gratuita para ciertos usos. Al instalar, verificar la licencia vigente y registrar acá la versión elegida: `_____`.
+- **Licencia de MediatR:** desde 2025 las versiones nuevas (v13+) son comerciales con licencia gratuita para ciertos usos. Versión elegida: **`MediatR` 12.4.1**, la última publicada bajo licencia open source Apache 2.0. Queda fijada en el `.csproj` de Application; subir a v13+ requiere un ADR nuevo que evalúe la licencia comercial.
