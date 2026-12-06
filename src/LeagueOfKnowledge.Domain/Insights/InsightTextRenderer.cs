@@ -81,7 +81,7 @@ public static class InsightTextRenderer
         return text;
     }
 
-    private static string RoleName(Role role) => role switch
+    internal static string RoleName(Role role) => role switch
     {
         Role.Top => "top",
         Role.Jungle => "jungla",
@@ -91,7 +91,7 @@ public static class InsightTextRenderer
         _ => throw new ArgumentOutOfRangeException(nameof(role)),
     };
 
-    private static string ClassName(ChampionClass championClass) => championClass switch
+    internal static string ClassName(ChampionClass championClass) => championClass switch
     {
         ChampionClass.Fighter => "luchadores",
         ChampionClass.Mage => "magos",
@@ -111,9 +111,9 @@ public static class InsightTextRenderer
         _ => "0",
     };
 
-    private static string Percent(double? ratio) => $"{(ratio ?? 0) * 100:0.#} %".Replace('.', ',');
+    internal static string Percent(double? ratio) => $"{(ratio ?? 0) * 100:0.#} %".Replace('.', ',');
 
-    private static string Value(MetricId metric, double? value) =>
+    internal static string Value(MetricId metric, double? value) =>
         MetricCatalog.Get(metric).Unit == MetricUnit.Ratio ? Percent(value) : (value ?? 0).ToString("0.#", EsAr);
 
     private static string Capitalize(string text) => char.ToUpper(text[0], EsAr) + text[1..];

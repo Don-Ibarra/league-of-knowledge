@@ -32,6 +32,9 @@ public sealed class ChampionClassCatalog
 
     public static ChampionClassCatalog Empty { get; } = new([], []);
 
+    /// <summary>Nombre visible (es_AR) del campeón, o null si no está en el catálogo.</summary>
+    public string? NameOf(int championId) => _champions.TryGetValue(championId, out var champion) ? champion.Name : null;
+
     public ChampionClass? ClassOf(int championId, Role role) =>
         _overrides.TryGetValue((championId, role), out var byRole) ? byRole
         : _overrides.TryGetValue((championId, null), out var general) ? general

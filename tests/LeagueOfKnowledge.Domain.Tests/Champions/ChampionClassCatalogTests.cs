@@ -55,6 +55,15 @@ public class ChampionClassCatalogTests
     }
 
     [Fact]
+    public void Devuelve_el_nombre_visible_o_null_si_el_campeon_no_esta()
+    {
+        var catalogo = new ChampionClassCatalog(Campeones, []);
+
+        catalogo.NameOf(Brand).Should().Be("Brand");
+        catalogo.NameOf(999).Should().BeNull();
+    }
+
+    [Fact]
     public void No_admite_dos_overrides_para_el_mismo_campeon_y_rol()
     {
         var accion = () => new ChampionClassCatalog(Campeones,
