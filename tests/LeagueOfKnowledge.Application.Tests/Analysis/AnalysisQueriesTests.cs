@@ -328,3 +328,52 @@ public class GetNetWinsCurveTests : ConsultaDeAnalisis
             .IsValid.Should().BeFalse();
     }
 }
+
+public class GetBreakPointsTests : ConsultaDeAnalisis
+{
+    private Task<BreakPointsDto> Consultar() =>
+        new GetBreakPointsHandler(Loader(), Cache).Handle(new GetBreakPointsQuery(Cuenta.Id, AnalysisFilter.All), CancellationToken.None);
+
+    [Fact]
+    public async Task Con_menos_de_60_partidas_no_devuelve_puntos_e_informa_el_minimo()
+    {
+        Agregar(59, Role.Mid, 30);
+
+        var resultado = await Consultar();
+
+        resultado.Points.Should().BeEmpty();
+        (resultado.Games, resultado.MinimumGames).Should().Be((59, 60));
+    }
+
+    [Fact]
+    public async Task Explica_el_punto_de_quiebre_con_los_nombres_del_catalogo()
+    {
+        Agregar(40, Role.Mid, 0, Jinx);
+        Agregar(40, Role.Support, 40, Brand, desde: Escenario.Ahora.AddDays(-5));
+
+        var punto = (await Consultar()).Points.Should().ContainSingle().Subject;
+
+        punto.GameNumber.Should().Be(41);
+        (punto.NetPerGameBefore, punto.NetPerGameAfter).Should().Be((-1, 1));
+        punto.ChampionsStarted.Should().ContainSingle().Which.Should().Be(new ChampionChangeDto(Brand, "Brand", 0, 30));
+        punto.Roles.Should().ContainEquivalentOf(new RoleShareChangeDto(Role.Support, 0, 1));
+        punto.Explanation.Should().Contain("empezaste a jugar Brand").And.Contain("dejaste de jugar Jinx").And.Contain("coincide con");
+    }
+
+    [Fact]
+    public async Task Se_cachea_por_cuenta_y_filtro()
+    {
+        await Consultar();
+
+        Cache.Pedidos.Should().ContainSingle().Which.Should().Be((Cuenta.Id, $"break-points|{AnalysisFilter.All.CacheKey}"));
+    }
+
+    [Fact]
+    public async Task Una_cuenta_inexistente_es_NotFound()
+    {
+        var accion = () => new GetBreakPointsHandler(Loader(), Cache)
+            .Handle(new GetBreakPointsQuery(Guid.NewGuid(), AnalysisFilter.All), CancellationToken.None);
+
+        await accion.Should().ThrowAsync<NotFoundException>();
+    }
+}

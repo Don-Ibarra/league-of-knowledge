@@ -34,6 +34,15 @@ public sealed class AnalysisController(ISender sender) : ControllerBase
         Guid accountId, RoleCode role, [FromQuery] AnalysisQuery query, CancellationToken cancellationToken) =>
         sender.Send(new GetRoleReportQuery(accountId, role.ToDomain(), query.ToFilter()), cancellationToken);
 
+    /// <summary>
+    /// Hasta 3 puntos de quiebre de la curva de victorias netas y qué cambió alrededor de cada uno (roles, clases,
+    /// campeones y métricas). Hacen falta al menos 60 partidas válidas.
+    /// </summary>
+    [HttpGet("break-points")]
+    [ProducesResponseType<BreakPointsDto>(StatusCodes.Status200OK)]
+    public Task<BreakPointsDto> GetBreakPoints(Guid accountId, [FromQuery] AnalysisQuery query, CancellationToken cancellationToken) =>
+        sender.Send(new GetBreakPointsQuery(accountId, query.ToFilter()), cancellationToken);
+
     /// <summary>Curva de victorias netas por partida (<c>granularity=match</c>), por semana (<c>week</c>) o las dos.</summary>
     [HttpGet("net-wins")]
     [ProducesResponseType<NetWinsCurveDto>(StatusCodes.Status200OK)]

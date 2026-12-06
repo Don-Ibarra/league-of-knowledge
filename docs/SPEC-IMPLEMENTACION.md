@@ -479,7 +479,7 @@ LeagueOfKnowledge.sln
 | GET | `/accounts/{accountId}/roles/{role}/champions` | `GetChampionPoolQuery` | — | 200 |
 | GET | `/accounts/{accountId}/roles/{role}/matchups` | `GetMatchupsQuery` | — | 200 |
 | GET | `/accounts/{accountId}/net-wins` | `GetNetWinsCurveQuery` (`queue`, `role`, `from`, `to`, `granularity=match\|week`; sin `granularity` devuelve las dos series) | — | 200, 400, 404 |
-| GET | `/accounts/{accountId}/break-points` | `GetBreakPointsQuery` | — | 200 |
+| GET | `/accounts/{accountId}/break-points` | `GetBreakPointsQuery` (`queue`, `from`, `to`; con menos de 60 partidas válidas devuelve la lista vacía y `minimumGames`) | — | 200, 400, 404 |
 | POST | `/accounts/{accountId}/ask` | `AskQuestionCommand` | — (rate limited) | 200, 400, 429, 503 |
 | POST | `/champions/sync` | `SyncChampionsCommand` (RF-15 CA1, "bajo demanda") | Admin | 200, 401, 403, 502 |
 | GET | `/health/live`, `/health/ready` | Health checks | — | 200, 503 |

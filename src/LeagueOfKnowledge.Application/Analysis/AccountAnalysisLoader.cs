@@ -2,11 +2,16 @@ using LeagueOfKnowledge.Application.Abstractions;
 using LeagueOfKnowledge.Application.Common;
 using LeagueOfKnowledge.Domain.Accounts;
 using LeagueOfKnowledge.Domain.Analysis;
+using LeagueOfKnowledge.Domain.Champions;
 using LeagueOfKnowledge.Domain.Matches;
 
 namespace LeagueOfKnowledge.Application.Analysis;
 
-public sealed record AccountAnalysis(TrackedAccount Account, IReadOnlyList<Match> Matches, SegmentationReport Report);
+public sealed record AccountAnalysis(
+    TrackedAccount Account,
+    IReadOnlyList<Match> Matches,
+    SegmentationReport Report,
+    ChampionClassCatalog Champions);
 
 /// <summary>Carga lo que necesitan todas las consultas de análisis: la cuenta, sus partidas filtradas y la segmentación.</summary>
 public sealed class AccountAnalysisLoader(IAccountRepository accounts, IMatchRepository matches, IChampionRepository champions)
@@ -20,6 +25,6 @@ public sealed class AccountAnalysisLoader(IAccountRepository accounts, IMatchRep
 
         // El período ya se aplicó al filtrar en la base; la segmentación trabaja sobre todo lo cargado.
         var report = new Segmenter(SampleThresholds.Default).Segment(accountMatches, account.PuuidHash, classes.ClassOf);
-        return new AccountAnalysis(account, accountMatches, report);
+        return new AccountAnalysis(account, accountMatches, report, classes);
     }
 }
