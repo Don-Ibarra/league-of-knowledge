@@ -11,7 +11,12 @@ public sealed record AccountAnalysis(
     TrackedAccount Account,
     IReadOnlyList<Match> Matches,
     SegmentationReport Report,
-    ChampionClassCatalog Champions);
+    ChampionClassCatalog Champions)
+{
+    /// <summary>Las partidas vistas desde la cuenta, incluidos los remakes: cada analizador decide qué excluye.</summary>
+    public IReadOnlyList<AccountMatch> Games { get; } =
+        Matches.Select(m => AccountMatch.Of(m, Account.PuuidHash)).OfType<AccountMatch>().ToList();
+}
 
 /// <summary>Carga lo que necesitan todas las consultas de análisis: la cuenta, sus partidas filtradas y la segmentación.</summary>
 public sealed class AccountAnalysisLoader(IAccountRepository accounts, IMatchRepository matches, IChampionRepository champions)

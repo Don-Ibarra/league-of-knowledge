@@ -4,7 +4,8 @@ namespace LeagueOfKnowledge.Domain.Insights;
 
 /// <summary>
 /// Genera los insights de Fortaleza, Ajuste y MuestraInsuficiente por rol y por clase dentro del rol (RF-12),
-/// aplicando R1–R4. Los de Pool, Matchup y Tendencia llegan con sus analizadores (RF-10, RF-11).
+/// aplicando R1–R4. Los de Pool y Tendencia los genera <see cref="ChampionPoolAnalyzer"/> con la misma prioridad (R3)
+/// y el mismo orden; los de Matchup llegan con RF-11.
 /// </summary>
 public static class InsightEngine
 {
@@ -27,10 +28,7 @@ public static class InsightEngine
         foreach (var stats in report.Stats.Where(s => s.Segment.Role is not null))
         {
             var games = report.GamesFor(stats.Segment);
-            var share = report.ValidGames == 0 ? 0 : (double)stats.WinRate.Games / report.ValidGames;
-            var recency = games.Count == 0 ? 0 : (double)games.Count(g => g.Match.StartedAt >= now - RecencyWindow) / games.Count;
-            int Priority(double effect) =>
-                (int)Math.Round(100 * ((EffectWeight * Math.Min(effect, 1)) + (ShareWeight * share) + (RecencyWeight * recency)));
+            int Priority(double effect) => InsightEngine.Priority(effect, games, report.ValidGames, now);
 
             if (!stats.IsSampleSufficient)
             {
@@ -61,13 +59,22 @@ public static class InsightEngine
         return InPriorityOrder(ranked).ToList();
     }
 
+    /// <summary>R3: prioridad de un insight sobre <paramref name="games"/>, con su peso en las partidas válidas de la cuenta.</summary>
+    internal static int Priority(double effect, IReadOnlyCollection<AccountMatch> games, int accountValidGames, DateTimeOffset now)
+    {
+        var share = accountValidGames == 0 ? 0 : (double)games.Count / accountValidGames;
+        var recency = games.Count == 0 ? 0 : (double)games.Count(g => g.Match.StartedAt >= now - RecencyWindow) / games.Count;
+        return (int)Math.Round(100 * ((EffectWeight * Math.Min(effect, 1)) + (ShareWeight * share) + (RecencyWeight * recency)));
+    }
+
     // Orden total: ante igual prioridad, el resultado no depende del orden de las partidas de entrada.
-    private static IOrderedEnumerable<Insight> InPriorityOrder(IEnumerable<Insight> insights) => insights
+    public static IOrderedEnumerable<Insight> InPriorityOrder(IEnumerable<Insight> insights) => insights
         .OrderByDescending(i => i.Priority)
         .ThenByDescending(i => i.Evidence.Games)
         .ThenBy(i => i.Type)
         .ThenBy(i => i.Segment.Role)
         .ThenBy(i => i.Segment.ChampionClass)
+        .ThenBy(i => i.Segment.ChampionId)
         .ThenBy(i => i.Evidence.Metric);
 
     private static IEnumerable<Insight> LaneInsights(SegmentStats stats, IReadOnlyList<AccountMatch> games, Func<double, int> priority)

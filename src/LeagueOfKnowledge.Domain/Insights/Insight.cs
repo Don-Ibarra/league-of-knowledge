@@ -15,7 +15,8 @@ public enum InsightType
 
 /// <summary>
 /// Números que respaldan un insight (RF-12 CA2). Solo datos de la cuenta y agregados del rival de línea:
-/// ningún identificador de otro jugador (R4).
+/// ningún identificador de otro jugador (R4). <see cref="EarlierWinRate"/> y <see cref="RecentWinRate"/> son de una
+/// tendencia (RF-10 CA3).
 /// </summary>
 public sealed record InsightEvidence(
     int Games,
@@ -23,7 +24,9 @@ public sealed record InsightEvidence(
     MetricId? Metric = null,
     double? OwnValue = null,
     double? OpponentValue = null,
-    double? PercentAhead = null)
+    double? PercentAhead = null,
+    double? EarlierWinRate = null,
+    double? RecentWinRate = null)
 {
     public static InsightEvidence ForSegment(SegmentStats stats) => new(stats.WinRate.Games, stats.WinRate);
 }
@@ -32,6 +35,9 @@ public sealed record InsightEvidence(
 public sealed class Insight
 {
     private static readonly InsightType[] RequireSufficientSample = [InsightType.Fortaleza, InsightType.Ajuste, InsightType.Pool];
+
+    // Solo un ajuste de rol/clase o un campeón débil del pool pueden sugerir jugar menos; nunca una tendencia ni un matchup.
+    private static readonly InsightType[] CanSuggestAbandoning = [InsightType.Ajuste, InsightType.Pool];
 
     public Insight(SegmentStats context, InsightType type, int priority, InsightEvidence evidence, bool suggestsAbandoning = false)
     {
@@ -47,7 +53,7 @@ public sealed class Insight
                 $"Un insight de tipo {type} necesita muestra suficiente; corresponde MuestraInsuficiente (R2).");
         }
 
-        if (suggestsAbandoning && (type != InsightType.Ajuste || context is { NetWins: > 0, IsSampleSufficient: true }))
+        if (suggestsAbandoning && (!CanSuggestAbandoning.Contains(type) || context is { NetWins: > 0, IsSampleSufficient: true }))
         {
             throw new DomainValidationException(
                 "Insight.R1",

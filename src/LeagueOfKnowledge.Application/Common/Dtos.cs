@@ -18,8 +18,17 @@ public sealed record RankDto(Queue Queue, Tier Tier, Division? Division, int Lea
 public sealed record AccountDto(
     Guid Id, string RiotId, Platform Platform, DateTimeOffset RegisteredAt, DateTimeOffset? LastSyncedAt, IReadOnlyList<RankDto> CurrentRanks);
 
+/// <param name="EarlierWinRate">Winrate de las primeras partidas de una tendencia (insight de tipo Tendencia).</param>
+/// <param name="RecentWinRate">Winrate de las últimas partidas de una tendencia.</param>
 public sealed record InsightEvidenceDto(
-    int Games, MetricId? Metric, string? MetricName, double? OwnValue, double? OpponentValue, double? PercentAhead);
+    int Games,
+    MetricId? Metric,
+    string? MetricName,
+    double? OwnValue,
+    double? OpponentValue,
+    double? PercentAhead,
+    double? EarlierWinRate,
+    double? RecentWinRate);
 
 /// <summary>Insight con su texto ya generado por las plantillas (RF-12 CA2) y su evidencia para expandir (RF-16 CA2).</summary>
 public sealed record InsightDto(
@@ -28,6 +37,8 @@ public sealed record InsightDto(
     string Segment,
     Role? Role,
     ChampionClass? ChampionClass,
+    int? ChampionId,
+    string? ChampionName,
     bool SuggestsAbandoning,
     string Text,
     InsightEvidenceDto Evidence);
@@ -51,23 +62,31 @@ internal static class DtoMapping
     public static AccountDto ToDto(this TrackedAccount account) => new(
         account.Id, account.RiotId.ToString(), account.Platform, account.RegisteredAt, account.LastSyncedAt, account.CurrentRanks());
 
-    public static InsightDto ToDto(this Insight insight)
+    public static InsightDto ToDto(this Insight insight) => insight.ToDto(ChampionClassCatalog.Empty);
+
+    /// <param name="champions">Para nombrar a los campeones de los insights de Pool, Tendencia y Matchup.</param>
+    public static InsightDto ToDto(this Insight insight, ChampionClassCatalog champions)
     {
         var evidence = insight.Evidence;
+        var championId = insight.Segment.ChampionId;
         return new InsightDto(
             insight.Type,
             insight.Priority,
-            InsightTextRenderer.Describe(insight.Segment),
+            InsightTextRenderer.Describe(insight.Segment, champions.NameOf),
             insight.Segment.Role,
             insight.Segment.ChampionClass,
+            championId,
+            championId is { } id ? champions.NameOf(id) : null,
             insight.SuggestsAbandoning,
-            InsightTextRenderer.Render(insight),
+            InsightTextRenderer.Render(insight, champions.NameOf),
             new InsightEvidenceDto(
                 evidence.Games,
                 evidence.Metric,
                 evidence.Metric is { } metric ? MetricCatalog.Get(metric).DisplayName : null,
                 evidence.OwnValue,
                 evidence.OpponentValue,
-                evidence.PercentAhead));
+                evidence.PercentAhead,
+                evidence.EarlierWinRate,
+                evidence.RecentWinRate));
     }
 }

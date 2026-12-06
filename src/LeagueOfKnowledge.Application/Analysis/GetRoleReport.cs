@@ -101,9 +101,11 @@ public sealed class GetRoleReportHandler(AccountAnalysisLoader loader, IReportCa
                     c.OpponentMean))
                 .ToList();
 
-            var insights = InsightEngine.Generate(report, clock.UtcNow)
-                .Where(i => i.Segment.Role == request.Role)
-                .Select(i => i.ToDto())
+            var now = clock.UtcNow;
+            var insights = InsightEngine.InPriorityOrder(InsightEngine.Generate(report, now)
+                    .Where(i => i.Segment.Role == request.Role)
+                    .Concat(ChampionPoolAnalyzer.Analyze(request.Role, analysis.Games, now).Insights))
+                .Select(i => i.ToDto(analysis.Champions))
                 .ToList();
 
             return new RoleReportDto(

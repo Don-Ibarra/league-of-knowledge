@@ -58,10 +58,7 @@ public sealed class GetBreakPointsHandler(AccountAnalysisLoader loader, IReportC
         {
             var analysis = await loader.LoadAsync(request.AccountId, request.Filter, ct);
             var catalog = analysis.Champions;
-            var games = analysis.Matches
-                .Select(m => AccountMatch.Of(m, analysis.Account.PuuidHash))
-                .OfType<AccountMatch>()
-                .ToList();
+            var games = analysis.Games;
             var settings = BreakPointSettings.Default;
             var points = BreakPointDetector.Detect(games, catalog.ClassOf, settings);
 

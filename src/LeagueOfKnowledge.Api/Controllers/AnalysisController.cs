@@ -35,6 +35,16 @@ public sealed class AnalysisController(ISender sender) : ControllerBase
         sender.Send(new GetRoleReportQuery(accountId, role.ToDomain(), query.ToFilter()), cancellationToken);
 
     /// <summary>
+    /// Pool de campeones del rol: partidas, winrate con intervalo de Wilson, victorias netas, oro al 15 contra el rival,
+    /// clasificación (Fuerte, Debil, Neutral o SinEvidencia con menos de 10 partidas) y tendencia desde 20 partidas.
+    /// </summary>
+    [HttpGet("roles/{role}/champions")]
+    [ProducesResponseType<ChampionPoolDto>(StatusCodes.Status200OK)]
+    public Task<ChampionPoolDto> GetChampionPool(
+        Guid accountId, RoleCode role, [FromQuery] AnalysisQuery query, CancellationToken cancellationToken) =>
+        sender.Send(new GetChampionPoolQuery(accountId, role.ToDomain(), query.ToFilter()), cancellationToken);
+
+    /// <summary>
     /// Hasta 3 puntos de quiebre de la curva de victorias netas y qué cambió alrededor de cada uno (roles, clases,
     /// campeones y métricas). Hacen falta al menos 60 partidas válidas.
     /// </summary>

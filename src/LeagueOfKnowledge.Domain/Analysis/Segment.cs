@@ -34,13 +34,15 @@ public sealed record Period
 /// <summary>
 /// Subconjunto de partidas definido por una combinación de dimensiones. Una dimensión nula no filtra.
 /// La igualdad es estructural: dos segmentos con las mismas dimensiones son el mismo segmento.
+/// <see cref="ChampionId"/> (pool, RF-10) se usa dentro de un rol.
 /// </summary>
 public sealed record Segment(
     Role? Role = null,
     ChampionClass? ChampionClass = null,
     Queue? Queue = null,
     RoleKind? RoleKind = null,
-    Period? Period = null)
+    Period? Period = null,
+    int? ChampionId = null)
 {
     public static Segment ForRole(Role role, Period? period = null) => new(Role: role, Period: period);
 

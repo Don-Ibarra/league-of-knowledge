@@ -13,5 +13,8 @@ public sealed record SampleThresholds(
 {
     public static SampleThresholds Default { get; } = new();
 
-    public int RequiredGames(Segment segment) => segment.IsSubSegment ? SubSegmentGames : RoleGames;
+    public int RequiredGames(Segment segment) =>
+        segment.ChampionId is not null ? ChampionGames
+        : segment.IsSubSegment ? SubSegmentGames
+        : RoleGames;
 }

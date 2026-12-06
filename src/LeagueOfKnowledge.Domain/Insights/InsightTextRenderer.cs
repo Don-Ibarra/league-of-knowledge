@@ -13,9 +13,14 @@ public static class InsightTextRenderer
 {
     internal static readonly CultureInfo EsAr = CultureInfo.GetCultureInfo("es-AR");
 
-    public static string Render(Insight insight)
+    private static readonly Func<int, string?> NoNames = _ => null;
+
+    public static string Render(Insight insight) => Render(insight, NoNames);
+
+    /// <param name="championName">Nombre visible de un campeón; sin nombre se usa "el campeón {id}".</param>
+    public static string Render(Insight insight, Func<int, string?> championName)
     {
-        var segment = Capitalize(Describe(insight.Segment));
+        var segment = Capitalize(Describe(insight.Segment, championName));
         var evidence = insight.Evidence;
         var winRate = insight.Context.WinRate;
 
@@ -43,14 +48,39 @@ public static class InsightTextRenderer
                 $"{Value(metric, evidence.OwnValue)} contra {Value(metric, evidence.OpponentValue)}, " +
                 $"mejor en el {Percent(evidence.PercentAhead)} de {Games(evidence.Games)}.",
 
+            (InsightType.Pool, _) when insight.SuggestsAbandoning =>
+                $"{segment} llevás {Signed(winRate.NetWins)} victorias netas en {Games(winRate.Games)} " +
+                $"(winrate {Percent(winRate.Value)}, como mucho {Percent(winRate.WilsonUpper)} con 95 % de confianza). " +
+                "Considerá dejarlo en pausa mientras afinás el resto del pool.",
+
+            (InsightType.Pool, _) =>
+                $"{segment} llevás {Signed(winRate.NetWins)} victorias netas en {Games(winRate.Games)} " +
+                $"(winrate {Percent(winRate.Value)}, al menos {Percent(winRate.WilsonLower)} con 95 % de confianza). " +
+                "Es un campeón fuerte de tu pool.",
+
+            (InsightType.Tendencia, _) =>
+                $"{segment} tus últimas {ChampionPoolAnalyzer.TrendWindow} partidas tienen winrate {Percent(evidence.RecentWinRate)}, " +
+                $"contra {Percent(evidence.EarlierWinRate)} de las primeras {ChampionPoolAnalyzer.TrendWindow}. " +
+                (evidence.RecentWinRate > evidence.EarlierWinRate
+                    ? "Viene en subida."
+                    : "Viene en baja: revisá qué cambió en tus últimas partidas."),
+
             _ => throw new NotSupportedException($"No hay plantilla para insights de tipo {insight.Type} con esta evidencia."),
         };
     }
 
     /// <summary>Describe un segmento como complemento de lugar: "con magos en bot", "en Flex".</summary>
-    public static string Describe(Segment segment)
+    public static string Describe(Segment segment) => Describe(segment, NoNames);
+
+    /// <summary>Como <see cref="Describe(Segment)"/>, con el nombre del campeón: "con Brand en soporte".</summary>
+    public static string Describe(Segment segment, Func<int, string?> championName)
     {
         var parts = new List<string>();
+        if (segment.ChampionId is { } championId)
+        {
+            parts.Add($"con {championName(championId) ?? $"el campeón {championId}"}");
+        }
+
         if (segment.ChampionClass is { } championClass)
         {
             parts.Add($"con {ClassName(championClass)}");

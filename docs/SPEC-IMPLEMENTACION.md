@@ -138,6 +138,7 @@ Encola un trabajo de sincronización que descarga el historial ranked de los úl
 - CA1: Por rol: campeones jugados con N, winrate + Wilson, victorias netas, `LaneDiff` de oro@15 medio.
 - CA2: Clasifica cada campeón en `Fuerte` (límite inferior de Wilson > 50 %), `Débil` (límite superior < 50 %), `Sin evidencia` (N < 10 o intervalo que cruza 50 % con N ≥ 10 → `Neutral`).
 - CA3: Tendencia: winrate de las últimas 10 partidas con ese campeón vs. las primeras 10 (solo si N ≥ 20).
+- CA4 (implementación): con N < 10 el campeón queda `SinEvidencia` aunque el intervalo no cruce 50 %. Insights: `Pool` solo para `Fuerte` y `Débil` (el débil puede sugerir pausarlo: tiene victorias netas negativas, así que R1 se cumple); `Tendencia` cuando el winrate cambia al menos **20 puntos** entre las primeras y las últimas 10, y nunca sugiere abandonar. El `LaneDiff` medio es el de oro@15.
 
 ### RF-11 · Matchups por clase
 - CA1: Por rol, rendimiento (winrate, `LaneDiff` medio) agrupado por **clase del campeón rival de línea**.
@@ -477,7 +478,7 @@ LeagueOfKnowledge.sln
 | GET | `/accounts/{accountId}/summary` | `GetAccountSummaryQuery` | — | 200, 404 |
 | GET | `/accounts/{accountId}/roles` | `GetRolesOverviewQuery` | — | 200 |
 | GET | `/accounts/{accountId}/roles/{role}/report` | `GetRoleReportQuery` (insights + comparación vs. rival + factores) | — | 200, 400, 404 |
-| GET | `/accounts/{accountId}/roles/{role}/champions` | `GetChampionPoolQuery` | — | 200 |
+| GET | `/accounts/{accountId}/roles/{role}/champions` | `GetChampionPoolQuery` | — | 200, 400, 404 |
 | GET | `/accounts/{accountId}/roles/{role}/matchups` | `GetMatchupsQuery` | — | 200 |
 | GET | `/accounts/{accountId}/net-wins` | `GetNetWinsCurveQuery` (`queue`, `role`, `from`, `to`, `granularity=match\|week`; sin `granularity` devuelve las dos series) | — | 200, 400, 404 |
 | GET | `/accounts/{accountId}/break-points` | `GetBreakPointsQuery` (`queue`, `from`, `to`; con menos de 60 partidas válidas devuelve la lista vacía y `minimumGames`) | — | 200, 400, 404 |

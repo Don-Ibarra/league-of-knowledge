@@ -47,4 +47,101 @@ public class FactoresDeVictoriaEnElReporteTests : ConsultaDeAnalisis
         factores.Factors.Should().BeEmpty();
         factores.Explanation.Should().Contain("hacen falta al menos 8");
     }
+
+    [Fact]
+    public async Task Suma_los_insights_de_Pool_y_Matchup_del_rol_con_el_nombre_del_campeon()
+    {
+        Agregar(12, Role.Support, 11, Brand);
+
+        var reporte = await Consultar(Role.Support);
+
+        var pool = reporte.Insights.Single(i => i.Type == InsightType.Pool);
+        (pool.ChampionId, pool.ChampionName).Should().Be((Brand, "Brand"));
+        pool.Segment.Should().Be("con Brand en soporte");
+        pool.Text.Should().StartWith("Con Brand en soporte llevás +10 victorias netas en 12 partidas");
+    }
+}
+
+public class GetChampionPoolTests : ConsultaDeAnalisis
+{
+    private Task<ChampionPoolDto> Consultar(Role rol, string? campeon = null) =>
+        new GetChampionPoolHandler(Loader(), Cache, Escenario.Reloj())
+            .Handle(new GetChampionPoolQuery(Cuenta.Id, rol, AnalysisFilter.All, campeon), CancellationToken.None);
+
+    [Fact]
+    public async Task Devuelve_el_pool_del_rol_con_nombres_clasificacion_y_tendencia()
+    {
+        Agregar(12, Role.Support, 11, Brand);
+        Agregar(3, Role.Support, 1, Jinx);
+        Agregar(5, Role.Mid, 5, Brand);
+
+        var pool = await Consultar(Role.Support);
+
+        pool.Role.Should().Be(Role.Support);
+        pool.Champions.Select(c => (c.ChampionId, c.Name, c.Games, c.Tier)).Should().Equal(
+            (Brand, "Brand", 12, ChampionTier.Fuerte),
+            (Jinx, "Jinx", 3, ChampionTier.SinEvidencia));
+        var brand = pool.Champions[0];
+        (brand.Wins, brand.Losses, brand.NetWins).Should().Be((11, 1, 10));
+        brand.GoldAt15LaneDiff.Should().Be(0, "con la timeline por defecto los dos llegan al 15 con 5200");
+        brand.Trend.Should().BeNull("hacen falta 20 partidas");
+        pool.Insights.Should().ContainSingle(i => i.Type == InsightType.Pool && i.ChampionId == Brand);
+    }
+
+    [Fact]
+    public async Task Informa_la_tendencia_desde_20_partidas()
+    {
+        Agregar(10, Role.Support, 2, Brand);
+        Agregar(10, Role.Support, 8, Brand, desde: Escenario.Ahora.AddDays(-5));
+
+        var brand = (await Consultar(Role.Support)).Champions.Single();
+
+        brand.Trend.Should().NotBeNull();
+        brand.Trend!.EarlierWinRate.Should().BeApproximately(0.2, 1e-9);
+        brand.Trend.RecentWinRate.Should().BeApproximately(0.8, 1e-9);
+        brand.Trend.Change.Should().BeApproximately(0.6, 1e-9);
+    }
+
+    [Theory]
+    [InlineData("bránd")]
+    [InlineData("BRAND")]
+    public async Task Filtra_por_nombre_de_campeon_sin_importar_mayusculas_ni_tildes(string nombre)
+    {
+        Agregar(12, Role.Support, 11, Brand);
+        Agregar(3, Role.Support, 1, Jinx);
+
+        var pool = await Consultar(Role.Support, nombre);
+
+        pool.Champions.Should().ContainSingle().Which.ChampionId.Should().Be(Brand);
+        pool.Insights.Should().OnlyContain(i => i.ChampionId == Brand);
+    }
+
+    [Fact]
+    public async Task Cachea_por_rol_y_filtro_y_filtra_el_nombre_despues()
+    {
+        Agregar(3, Role.Support, 1, Brand);
+
+        await Consultar(Role.Support, "Brand");
+
+        Cache.Pedidos.Should().ContainSingle().Which.Key.Should().Be($"champion-pool|Support|{AnalysisFilter.All.CacheKey}");
+    }
+
+    [Fact]
+    public async Task Una_cuenta_inexistente_es_NotFound()
+    {
+        var accion = () => new GetChampionPoolHandler(Loader(), Cache, Escenario.Reloj())
+            .Handle(new GetChampionPoolQuery(Guid.NewGuid(), Role.Mid, AnalysisFilter.All), CancellationToken.None);
+
+        await accion.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Fact]
+    public void El_validador_rechaza_un_rol_invalido_y_nombres_largos()
+    {
+        var validador = new GetChampionPoolValidator();
+
+        validador.Validate(new GetChampionPoolQuery(Guid.NewGuid(), (Role)42, AnalysisFilter.All)).IsValid.Should().BeFalse();
+        validador.Validate(new GetChampionPoolQuery(Guid.NewGuid(), Role.Mid, AnalysisFilter.All, new string('a', 51))).IsValid.Should().BeFalse();
+        validador.Validate(new GetChampionPoolQuery(Guid.NewGuid(), Role.Mid, AnalysisFilter.All, "Lee Sin")).IsValid.Should().BeTrue();
+    }
 }

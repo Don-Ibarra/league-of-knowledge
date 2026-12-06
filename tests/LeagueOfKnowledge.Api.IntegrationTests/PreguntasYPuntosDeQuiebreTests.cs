@@ -85,6 +85,28 @@ public sealed class PreguntasYPuntosDeQuiebreTests(PostgresFixture postgres) : I
     }
 
     [Fact]
+    public async Task Expone_el_pool_de_campeones_del_rol()
+    {
+        var pool = await Cliente().GetFromJsonAsync<JsonElement>($"/api/v1/accounts/{_cuentaId}/roles/mid/champions");
+
+        pool.GetProperty("role").GetString().Should().Be("Mid");
+        pool.GetProperty("requiredGames").GetInt32().Should().Be(10);
+        var campeones = pool.GetProperty("champions").EnumerateArray().ToList();
+        campeones.Sum(c => c.GetProperty("games").GetInt32()).Should().Be(3);
+        campeones.Should().OnlyContain(c => c.GetProperty("tier").GetString() == "SinEvidencia");
+    }
+
+    [Theory]
+    [InlineData("champions")]
+    public async Task Un_rol_invalido_devuelve_400(string recurso)
+    {
+        var respuesta = await Cliente().GetAsync($"/api/v1/accounts/{_cuentaId}/roles/adc/{recurso}");
+
+        respuesta.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        respuesta.Content.Headers.ContentType!.MediaType.Should().Be(ProblemJson);
+    }
+
+    [Fact]
     public async Task Responde_con_datos_de_las_herramientas_y_deja_la_trazabilidad()
     {
         var llm = new ChatClientGuionado((mensajes, vuelta) => vuelta == 1
