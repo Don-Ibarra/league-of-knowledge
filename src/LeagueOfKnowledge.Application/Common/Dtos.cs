@@ -39,6 +39,7 @@ public sealed record InsightDto(
     ChampionClass? ChampionClass,
     int? ChampionId,
     string? ChampionName,
+    ChampionClass? OpponentClass,
     bool SuggestsAbandoning,
     string Text,
     InsightEvidenceDto Evidence);
@@ -77,6 +78,7 @@ internal static class DtoMapping
             insight.Segment.ChampionClass,
             championId,
             championId is { } id ? champions.NameOf(id) : null,
+            insight.Segment.OpponentClass,
             insight.SuggestsAbandoning,
             InsightTextRenderer.Render(insight, champions.NameOf),
             new InsightEvidenceDto(

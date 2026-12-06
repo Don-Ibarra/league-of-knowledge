@@ -143,6 +143,7 @@ Encola un trabajo de sincronización que descarga el historial ranked de los úl
 ### RF-11 · Matchups por clase
 - CA1: Por rol, rendimiento (winrate, `LaneDiff` medio) agrupado por **clase del campeón rival de línea**.
 - CA2: Identifica campeones propios que rinden bien contra cualquier clase ("seguros para elegir temprano") vs. los que dependen del matchup.
+- CA4 (implementación): la clase del rival se resuelve con `ChampionClassCatalog` para su rol; las partidas sin rival único o con un rival fuera del catálogo no entran y se informan aparte. El `LaneDiff` medio es el de oro@15. Un campeón propio se evalúa con N ≥ 10 y al menos dos clases rivales con **3 partidas o más**: `Seguro` si gana la mitad o más contra todas ellas, `DependeDelMatchup` si gana contra unas y no contra otras, `SinVentaja` si pierde contra todas; si no, `SinEvidencia`. Insights `Matchup`: por clase rival con muestra de subsegmento (15) y un intervalo de Wilson que no cruce 50 %, y por campeón `Seguro` o `DependeDelMatchup`. Ninguno sugiere abandonar (R1).
 - CA3: **Cerrado por el spike S-01** (`docs/spikes.md`): Match-V5 solo expone `pickTurn` en `teams[].bans[]` (turno de ban). No hay orden de selección de campeones, así que **CA2 es la versión final** y no se implementa "pickeás primero con X".
 
 ### RF-12 · Reporte de devolución por segmento **[core]**
@@ -479,7 +480,7 @@ LeagueOfKnowledge.sln
 | GET | `/accounts/{accountId}/roles` | `GetRolesOverviewQuery` | — | 200 |
 | GET | `/accounts/{accountId}/roles/{role}/report` | `GetRoleReportQuery` (insights + comparación vs. rival + factores) | — | 200, 400, 404 |
 | GET | `/accounts/{accountId}/roles/{role}/champions` | `GetChampionPoolQuery` | — | 200, 400, 404 |
-| GET | `/accounts/{accountId}/roles/{role}/matchups` | `GetMatchupsQuery` | — | 200 |
+| GET | `/accounts/{accountId}/roles/{role}/matchups` | `GetMatchupsQuery` | — | 200, 400, 404 |
 | GET | `/accounts/{accountId}/net-wins` | `GetNetWinsCurveQuery` (`queue`, `role`, `from`, `to`, `granularity=match\|week`; sin `granularity` devuelve las dos series) | — | 200, 400, 404 |
 | GET | `/accounts/{accountId}/break-points` | `GetBreakPointsQuery` (`queue`, `from`, `to`; con menos de 60 partidas válidas devuelve la lista vacía y `minimumGames`) | — | 200, 400, 404 |
 | POST | `/accounts/{accountId}/ask` | `AskQuestionCommand` | — (rate limited) | 200, 400, 404, 429, 503 |

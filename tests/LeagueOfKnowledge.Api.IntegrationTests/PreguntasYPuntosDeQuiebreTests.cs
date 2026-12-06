@@ -96,8 +96,19 @@ public sealed class PreguntasYPuntosDeQuiebreTests(PostgresFixture postgres) : I
         campeones.Should().OnlyContain(c => c.GetProperty("tier").GetString() == "SinEvidencia");
     }
 
+    [Fact]
+    public async Task Expone_los_matchups_del_rol_por_clase_del_rival()
+    {
+        var matchups = await Cliente().GetFromJsonAsync<JsonElement>($"/api/v1/accounts/{_cuentaId}/roles/mid/matchups");
+
+        matchups.GetProperty("role").GetString().Should().Be("Mid");
+        (matchups.GetProperty("byOpponentClass").EnumerateArray().Sum(c => c.GetProperty("games").GetInt32())
+            + matchups.GetProperty("gamesWithoutOpponentClass").GetInt32()).Should().Be(3);
+    }
+
     [Theory]
     [InlineData("champions")]
+    [InlineData("matchups")]
     public async Task Un_rol_invalido_devuelve_400(string recurso)
     {
         var respuesta = await Cliente().GetAsync($"/api/v1/accounts/{_cuentaId}/roles/adc/{recurso}");

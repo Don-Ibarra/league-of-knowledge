@@ -104,7 +104,8 @@ public sealed class GetRoleReportHandler(AccountAnalysisLoader loader, IReportCa
             var now = clock.UtcNow;
             var insights = InsightEngine.InPriorityOrder(InsightEngine.Generate(report, now)
                     .Where(i => i.Segment.Role == request.Role)
-                    .Concat(ChampionPoolAnalyzer.Analyze(request.Role, analysis.Games, now).Insights))
+                    .Concat(ChampionPoolAnalyzer.Analyze(request.Role, analysis.Games, now).Insights)
+                    .Concat(MatchupAnalyzer.Analyze(request.Role, analysis.Games, analysis.Champions.ClassOf, now).Insights))
                 .Select(i => i.ToDto(analysis.Champions))
                 .ToList();
 

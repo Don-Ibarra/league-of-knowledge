@@ -45,6 +45,16 @@ public sealed class AnalysisController(ISender sender) : ControllerBase
         sender.Send(new GetChampionPoolQuery(accountId, role.ToDomain(), query.ToFilter()), cancellationToken);
 
     /// <summary>
+    /// Rendimiento del rol según la clase del rival de línea y campeones propios seguros para elegir temprano
+    /// o que dependen del matchup.
+    /// </summary>
+    [HttpGet("roles/{role}/matchups")]
+    [ProducesResponseType<MatchupsDto>(StatusCodes.Status200OK)]
+    public Task<MatchupsDto> GetMatchups(
+        Guid accountId, RoleCode role, [FromQuery] AnalysisQuery query, CancellationToken cancellationToken) =>
+        sender.Send(new GetMatchupsQuery(accountId, role.ToDomain(), query.ToFilter()), cancellationToken);
+
+    /// <summary>
     /// Hasta 3 puntos de quiebre de la curva de victorias netas y qué cambió alrededor de cada uno (roles, clases,
     /// campeones y métricas). Hacen falta al menos 60 partidas válidas.
     /// </summary>

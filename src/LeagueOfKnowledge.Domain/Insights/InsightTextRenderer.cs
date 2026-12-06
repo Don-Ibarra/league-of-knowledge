@@ -65,6 +65,23 @@ public static class InsightTextRenderer
                     ? "Viene en subida."
                     : "Viene en baja: revisá qué cambió en tus últimas partidas."),
 
+            (InsightType.Matchup, _) when insight.Segment.OpponentClass is not null =>
+                $"{segment} llevás {Signed(winRate.NetWins)} victorias netas en {Games(winRate.Games)} " +
+                (winRate.WilsonUpper < 0.5
+                    ? $"(winrate {Percent(winRate.Value)}, como mucho {Percent(winRate.WilsonUpper)} con 95 % de confianza). " +
+                      "Es un tipo de rival que te cuesta: preparalo antes de la partida."
+                    : $"(winrate {Percent(winRate.Value)}, al menos {Percent(winRate.WilsonLower)} con 95 % de confianza). " +
+                      "Es un tipo de rival contra el que te va bien."),
+
+            (InsightType.Matchup, _) when evidence is { Strongest: { } strongest, Weakest: { } weakest } =>
+                $"{segment} el resultado depende del matchup: winrate {Percent(strongest.WinRate.Value)} contra " +
+                $"{ClassName(strongest.OpponentClass)} y {Percent(weakest.WinRate.Value)} contra {ClassName(weakest.OpponentClass)}. " +
+                "Elegilo cuando ya sepas contra quién jugás.",
+
+            (InsightType.Matchup, _) =>
+                $"{segment} ganás la mitad o más contra todas las clases que enfrentaste seguido ({Games(winRate.Games)}): " +
+                "es una opción segura para elegir temprano.",
+
             _ => throw new NotSupportedException($"No hay plantilla para insights de tipo {insight.Type} con esta evidencia."),
         };
     }
@@ -72,7 +89,7 @@ public static class InsightTextRenderer
     /// <summary>Describe un segmento como complemento de lugar: "con magos en bot", "en Flex".</summary>
     public static string Describe(Segment segment) => Describe(segment, NoNames);
 
-    /// <summary>Como <see cref="Describe(Segment)"/>, con el nombre del campeón: "con Brand en soporte".</summary>
+    /// <summary>Como <see cref="Describe(Segment)"/>, con el nombre del campeón: "con Brand en soporte", "contra tanques en top".</summary>
     public static string Describe(Segment segment, Func<int, string?> championName)
     {
         var parts = new List<string>();
@@ -84,6 +101,11 @@ public static class InsightTextRenderer
         if (segment.ChampionClass is { } championClass)
         {
             parts.Add($"con {ClassName(championClass)}");
+        }
+
+        if (segment.OpponentClass is { } opponentClass)
+        {
+            parts.Add($"contra {ClassName(opponentClass)}");
         }
 
         if (segment.Role is { } role)

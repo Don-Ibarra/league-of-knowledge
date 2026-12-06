@@ -40,18 +40,26 @@ public abstract class ConsultaDeAnalisis
     protected AccountAnalysisLoader Loader() => new(Cuentas, Partidas, Campeones);
 
     protected void Agregar(int cantidad, Role rol, int ganadas, int campeon = Brand, Queue cola = Queue.Flex,
-        DateTimeOffset? desde = null, Action<ParticipantBuilder>? ajuste = null)
+        DateTimeOffset? desde = null, Action<ParticipantBuilder>? ajuste = null, int? rival = null)
     {
         var inicio = desde ?? Escenario.Ahora.AddDays(-10);
-        Guardadas.AddRange(Enumerable.Range(0, cantidad).Select(i => MatchBuilder.Nueva()
-            .EnCola(cola)
-            .Empezada(inicio.AddHours(Guardadas.Count + i))
-            .ConCuenta(rol, gana: i < ganadas, ajuste: p =>
+        Guardadas.AddRange(Enumerable.Range(0, cantidad).Select(i =>
+        {
+            var partida = MatchBuilder.Nueva()
+                .EnCola(cola)
+                .Empezada(inicio.AddHours(Guardadas.Count + i))
+                .ConCuenta(rol, gana: i < ganadas, ajuste: p =>
+                {
+                    p.ConCampeon(campeon);
+                    ajuste?.Invoke(p);
+                });
+            if (rival is { } campeonRival)
             {
-                p.ConCampeon(campeon);
-                ajuste?.Invoke(p);
-            })
-            .Build()));
+                partida.ConRival(p => p.ConCampeon(campeonRival));
+            }
+
+            return partida.Build();
+        }));
     }
 
     protected void AgregarRemake() =>

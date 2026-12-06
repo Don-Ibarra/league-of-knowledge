@@ -145,3 +145,42 @@ public class GetChampionPoolTests : ConsultaDeAnalisis
         validador.Validate(new GetChampionPoolQuery(Guid.NewGuid(), Role.Mid, AnalysisFilter.All, "Lee Sin")).IsValid.Should().BeTrue();
     }
 }
+
+public class GetMatchupsTests : ConsultaDeAnalisis
+{
+    private Task<MatchupsDto> Consultar(Role rol) =>
+        new GetMatchupsHandler(Loader(), Cache, Escenario.Reloj())
+            .Handle(new GetMatchupsQuery(Cuenta.Id, rol, AnalysisFilter.All), CancellationToken.None);
+
+    [Fact]
+    public async Task Agrupa_por_clase_del_rival_de_linea_y_genera_insights_de_Matchup()
+    {
+        Agregar(16, Role.Mid, 1, Brand, rival: Jinx);
+        Agregar(2, Role.Mid, 2, Brand);
+
+        var matchups = await Consultar(Role.Mid);
+
+        var tiradores = matchups.ByOpponentClass.Should().ContainSingle().Subject;
+        (tiradores.OpponentClass, tiradores.Games, tiradores.Wins, tiradores.NetWins).Should().Be((ChampionClass.Marksman, 16, 1, -14));
+        matchups.GamesWithoutOpponentClass.Should().Be(2, "el rival por defecto no está en el catálogo");
+        matchups.Champions.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { ChampionId = Brand, Name = "Brand", Games = 16, Profile = MatchupProfile.SinEvidencia });
+        var insight = matchups.Insights.Should().ContainSingle().Subject;
+        (insight.Type, insight.OpponentClass, insight.SuggestsAbandoning).Should().Be((InsightType.Matchup, ChampionClass.Marksman, false));
+        insight.Text.Should().StartWith("Contra tiradores en mid llevás −14 victorias netas en 16 partidas");
+    }
+
+    [Fact]
+    public async Task Cachea_por_rol_y_filtro()
+    {
+        await Consultar(Role.Top);
+
+        Cache.Pedidos.Should().ContainSingle().Which.Key.Should().Be($"matchups|Top|{AnalysisFilter.All.CacheKey}");
+    }
+
+    [Fact]
+    public void El_validador_rechaza_un_rol_invalido()
+    {
+        new GetMatchupsValidator().Validate(new GetMatchupsQuery(Guid.NewGuid(), (Role)42, AnalysisFilter.All)).IsValid.Should().BeFalse();
+    }
+}

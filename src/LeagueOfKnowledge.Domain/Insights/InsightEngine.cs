@@ -4,8 +4,8 @@ namespace LeagueOfKnowledge.Domain.Insights;
 
 /// <summary>
 /// Genera los insights de Fortaleza, Ajuste y MuestraInsuficiente por rol y por clase dentro del rol (RF-12),
-/// aplicando R1–R4. Los de Pool y Tendencia los genera <see cref="ChampionPoolAnalyzer"/> con la misma prioridad (R3)
-/// y el mismo orden; los de Matchup llegan con RF-11.
+/// aplicando R1–R4. Los de Pool, Tendencia y Matchup los generan <see cref="ChampionPoolAnalyzer"/> y
+/// <see cref="MatchupAnalyzer"/> con la misma prioridad (R3) y el mismo orden.
 /// </summary>
 public static class InsightEngine
 {
@@ -74,6 +74,7 @@ public static class InsightEngine
         .ThenBy(i => i.Type)
         .ThenBy(i => i.Segment.Role)
         .ThenBy(i => i.Segment.ChampionClass)
+        .ThenBy(i => i.Segment.OpponentClass)
         .ThenBy(i => i.Segment.ChampionId)
         .ThenBy(i => i.Evidence.Metric);
 
