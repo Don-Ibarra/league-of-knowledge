@@ -11,9 +11,9 @@ namespace LeagueOfKnowledge.Api.IntegrationTests.Persistencia;
 /// </summary>
 public sealed class BaseDeDatosDePrueba
 {
-    private readonly string _connectionString;
+    private BaseDeDatosDePrueba(string connectionString) => ConnectionString = connectionString;
 
-    private BaseDeDatosDePrueba(string connectionString) => _connectionString = connectionString;
+    public string ConnectionString { get; }
 
     public static async Task<BaseDeDatosDePrueba> CrearAsync(PostgresFixture postgres)
     {
@@ -26,5 +26,5 @@ public sealed class BaseDeDatosDePrueba
 
     /// <summary>Un contexto nuevo por operación, como un scope por request: lo leído no viene del change tracker.</summary>
     public LeagueOfKnowledgeDbContext NuevoContexto() =>
-        new(new DbContextOptionsBuilder<LeagueOfKnowledgeDbContext>().UseNpgsql(_connectionString).Options);
+        new(new DbContextOptionsBuilder<LeagueOfKnowledgeDbContext>().UseNpgsql(ConnectionString).Options);
 }
