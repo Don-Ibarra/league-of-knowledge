@@ -18,6 +18,13 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="FluentAssertions" />
+    <Using Include="NSubstitute" />
+  </ItemGroup>
+
+  <!-- Los mismos builders de partidas que usa Domain.Tests, sin duplicarlos. -->
+  <ItemGroup>
+    <Compile Include="../LeagueOfKnowledge.Domain.Tests/Builders/*.cs" LinkBase="Builders" />
   </ItemGroup>
 
   <ItemGroup>
