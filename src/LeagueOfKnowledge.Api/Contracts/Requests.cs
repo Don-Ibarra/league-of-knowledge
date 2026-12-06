@@ -35,6 +35,9 @@ public enum SyncModeCode
 /// <param name="Platform">Región de plataforma de la cuenta.</param>
 public sealed record RegisterAccountRequest([Required] string RiotId, [Required] PlatformCode? Platform);
 
+/// <param name="Question">Pregunta sobre la cuenta, de hasta 500 caracteres.</param>
+public sealed record AskRequest([Required] string Question);
+
 /// <summary>Filtros comunes de las consultas de análisis (§9.1): <c>queue=solo|flex|all</c>, <c>from</c> y <c>to</c> en ISO 8601.</summary>
 public sealed record AnalysisQuery
 {

@@ -78,4 +78,7 @@
   <data name="AdminKeyInvalidDetail" xml:space="preserve">
     <value>The admin key is not valid.</value>
   </data>
+  <data name="AskUnavailableDetail" xml:space="preserve">
+    <value>The assistant is not available right now. The rest of the analysis keeps working.</value>
+  </data>
 </root>

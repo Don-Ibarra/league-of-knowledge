@@ -78,4 +78,7 @@
   <data name="AdminKeyInvalidDetail" xml:space="preserve">
     <value>La clave de administración no es válida.</value>
   </data>
+  <data name="AskUnavailableDetail" xml:space="preserve">
+    <value>El asistente no está disponible en este momento. El resto del análisis sigue funcionando.</value>
+  </data>
 </root>

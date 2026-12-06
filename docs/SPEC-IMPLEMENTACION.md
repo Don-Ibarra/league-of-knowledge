@@ -160,7 +160,7 @@ Encola un trabajo de sincronización que descarga el historial ranked de los úl
 
 ### RF-13 · Puntos de quiebre (feature sorpresa)
 - CA1: Calcula la curva de victorias netas en el tiempo (por partida y agregada por semana).
-- CA2: Detecta hasta 3 puntos de quiebre: momentos donde la pendiente de la curva (ventana móvil de 20 partidas) cambia de signo o de magnitud más allá de un umbral configurable. Los puntos detectados por `BreakPointDetector` deben estar separados entre sí por una **distancia mínima configurable** (por defecto **25 partidas**), - CA2: Detecta hasta 3 puntos de quiebre: momentos donde la pendiente de la curva (ventana móvil de 20 partidas) cambia de signo o de magnitud más allá de un umbral configurable. Los puntos detectados por `BreakPointDetector` deben estar separados entre sí por una **distancia mínima configurable** (por defecto **25 partidas**), para que una sola racha no consuma los 3 cupos con puntos casi consecutivos. Umbrales por defecto (configurables en `BreakPointSettings`): la pendiente se mide en victorias netas por partida (de −1 a +1) sobre las 20 partidas previas y las 20 siguientes; una partida es candidata si la pendiente cambia al menos **0,6**, o al menos **0,3** si además cambia de signo. Entre candidatas se eligen primero los cambios más grandes.
+- CA2: Detecta hasta 3 puntos de quiebre: momentos donde la pendiente de la curva (ventana móvil de 20 partidas) cambia de signo o de magnitud más allá de un umbral configurable. Los puntos detectados por `BreakPointDetector` deben estar separados entre sí por una **distancia mínima configurable** (por defecto **25 partidas**), para que una sola racha no consuma los 3 cupos con puntos casi consecutivos. Umbrales por defecto (configurables en `BreakPointSettings`): la pendiente se mide en victorias netas por partida (de −1 a +1) sobre las 20 partidas previas y las 20 siguientes; una partida es candidata si la pendiente cambia al menos **0,6**, o al menos **0,3** si además cambia de signo. Entre candidatas se eligen primero los cambios más grandes.
 - CA3: Para cada punto, compara las 30 partidas previas con las 30 posteriores: cambio en distribución de roles, clases y campeones, y en las métricas clave. Devuelve una explicación: "Desde el 12/08 tu curva pasó de −0,2 a +0,4 victorias netas por partida. En ese período pasaste de 45 % a 10 % de partidas de jungla y empezaste a jugar Brand y Zyra en soporte."
 - CA4: Lenguaje de correlación, nunca de causalidad ("coincide con", no "porque").
 
@@ -480,7 +480,7 @@ LeagueOfKnowledge.sln
 | GET | `/accounts/{accountId}/roles/{role}/matchups` | `GetMatchupsQuery` | — | 200 |
 | GET | `/accounts/{accountId}/net-wins` | `GetNetWinsCurveQuery` (`queue`, `role`, `from`, `to`, `granularity=match\|week`; sin `granularity` devuelve las dos series) | — | 200, 400, 404 |
 | GET | `/accounts/{accountId}/break-points` | `GetBreakPointsQuery` (`queue`, `from`, `to`; con menos de 60 partidas válidas devuelve la lista vacía y `minimumGames`) | — | 200, 400, 404 |
-| POST | `/accounts/{accountId}/ask` | `AskQuestionCommand` | — (rate limited) | 200, 400, 429, 503 |
+| POST | `/accounts/{accountId}/ask` | `AskQuestionCommand` | — (rate limited) | 200, 400, 404, 429, 503 |
 | POST | `/champions/sync` | `SyncChampionsCommand` (RF-15 CA1, "bajo demanda") | Admin | 200, 401, 403, 502 |
 | GET | `/health/live`, `/health/ready` | Health checks | — | 200, 503 |
 
@@ -502,6 +502,8 @@ Cada tool es un wrapper fino sobre una query de Application, de **solo lectura**
 | `get_matchups` | `GetMatchupsQuery` | `role` |
 | `get_net_wins` | `GetNetWinsCurveQuery` | `role?`, `from?`, `to?` |
 | `get_break_points` | `GetBreakPointsQuery` | — |
+
+Implementadas en `v0.3`: `get_account_summary`, `get_role_report`, `get_net_wins` (serie semanal) y `get_break_points`. `get_champion_pool`, `get_champion_stats` y `get_matchups` se suman con sus queries (#21, #22). Pasada la quinta llamada, la herramienta no se ejecuta y el modelo recibe un aviso; "basado en" lista solo las herramientas ejecutadas.
 
 System prompt (resumen; versión completa en `Infrastructure/Ai/Prompts`): rol de analista que explica en español rioplatense claro; solo usa números de las herramientas y menciona el N; respeta la regla R1; si no hay datos, lo dice; no habla de otros jugadores; no responde temas ajenos a la cuenta.
 

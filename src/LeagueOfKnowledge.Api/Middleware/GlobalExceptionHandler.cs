@@ -32,6 +32,7 @@ public sealed class GlobalExceptionHandler(
             ConflictException conflict => CreateConflictProblem(conflict),
             _ when DatabaseSetup.IsActiveSyncJobConflict(exception) => CreateProblem(StatusCodes.Status409Conflict, localizer["Sync.EnCurso"]),
             RiotGatewayException riot => CreateRiotProblem(riot),
+            AssistantUnavailableException => CreateProblem(StatusCodes.Status503ServiceUnavailable, localizer["AskUnavailableDetail"]),
             DomainException domain => CreateDomainProblem(domain),
             _ => CreateUnexpectedProblem(exception),
         };

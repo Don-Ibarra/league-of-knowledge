@@ -1,4 +1,5 @@
 using LeagueOfKnowledge.Application.Abstractions;
+using LeagueOfKnowledge.Infrastructure.Ai;
 using LeagueOfKnowledge.Infrastructure.Caching;
 using LeagueOfKnowledge.Infrastructure.DataDragon;
 using LeagueOfKnowledge.Infrastructure.Persistence;
@@ -24,6 +25,7 @@ public static class DependencyInjection
         AddPersistence(services);
         AddRiot(services);
         AddDataDragon(services);
+        AddAi(services);
 
         services.AddSingleton<SyncQueue>();
         services.AddSingleton<ISyncQueue>(provider => provider.GetRequiredService<SyncQueue>());
@@ -96,6 +98,13 @@ public static class DependencyInjection
         riot.AddHttpMessageHandler<RiotRateLimitingHandler>();
         riot.AddResilienceHandler("riot-timeout", (pipeline, context) =>
                 pipeline.AddTimeout(context.ServiceProvider.GetRequiredService<IOptions<RiotOptions>>().Value.AttemptTimeout));
+    }
+
+    private static void AddAi(IServiceCollection services)
+    {
+        services.AddOptions<AiOptions>().BindConfiguration(AiOptions.SectionName);
+        services.AddSingleton<ChatClientProvider>();
+        services.AddScoped<IAskAssistant, AskAssistant>();
     }
 
     private static void AddDataDragon(IServiceCollection services)
