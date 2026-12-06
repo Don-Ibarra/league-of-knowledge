@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IMatchRepository, MatchRepository>();
         services.AddScoped<ISyncJobRepository, SyncJobRepository>();
         services.AddScoped<IChampionRepository, ChampionRepository>();
+        services.AddScoped<IAskLogRepository, AskLogRepository>();
     }
 
     private static void AddRiot(IServiceCollection services)

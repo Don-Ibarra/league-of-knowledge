@@ -24,6 +24,8 @@ public sealed partial class LeagueOfKnowledgeDbContext(DbContextOptions<LeagueOf
 
     public DbSet<ChampionClassOverrideRecord> ChampionClassOverrides => Set<ChampionClassOverrideRecord>();
 
+    public DbSet<AskLogRecord> AskLogs => Set<AskLogRecord>();
+
     Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken) => SaveChangesAsync(cancellationToken);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

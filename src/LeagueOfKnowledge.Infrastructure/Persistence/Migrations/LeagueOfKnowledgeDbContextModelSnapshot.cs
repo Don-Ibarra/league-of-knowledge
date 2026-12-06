@@ -129,6 +129,44 @@ namespace LeagueOfKnowledge.Infrastructure.Persistence.Migrations
                     b.ToTable("sync_jobs", (string)null);
                 });
 
+            modelBuilder.Entity("LeagueOfKnowledge.Infrastructure.Persistence.Records.AskLogRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("LatencyMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("latency_ms");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("question");
+
+                    b.PrimitiveCollection<string[]>("ToolsUsed")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tools_used");
+
+                    b.HasKey("Id")
+                        .HasName("pk_ask_logs");
+
+                    b.HasIndex("AccountId", "CreatedAt")
+                        .HasDatabaseName("ix_ask_logs_account_id_created_at");
+
+                    b.ToTable("ask_logs", (string)null);
+                });
+
             modelBuilder.Entity("LeagueOfKnowledge.Infrastructure.Persistence.Records.ChampionClassOverrideRecord", b =>
                 {
                     b.Property<int>("Id")
@@ -551,6 +589,16 @@ namespace LeagueOfKnowledge.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_sync_jobs_accounts_account_id");
+                });
+
+            modelBuilder.Entity("LeagueOfKnowledge.Infrastructure.Persistence.Records.AskLogRecord", b =>
+                {
+                    b.HasOne("LeagueOfKnowledge.Domain.Accounts.TrackedAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ask_logs_accounts_account_id");
                 });
 
             modelBuilder.Entity("LeagueOfKnowledge.Infrastructure.Persistence.Records.ParticipantRecord", b =>
