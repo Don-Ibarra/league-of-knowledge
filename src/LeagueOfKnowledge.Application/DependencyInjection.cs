@@ -1,4 +1,5 @@
 using FluentValidation;
+using LeagueOfKnowledge.Application.Analysis;
 using LeagueOfKnowledge.Application.Behaviors;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,6 +18,7 @@ public static class DependencyInjection
         });
 
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
+        services.AddScoped<AccountAnalysisLoader>();
 
         return services;
     }
