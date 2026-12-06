@@ -27,7 +27,7 @@ public sealed class AnalysisController(ISender sender) : ControllerBase
     public Task<RolesOverviewDto> GetRoles(Guid accountId, [FromQuery] AnalysisQuery query, CancellationToken cancellationToken) =>
         sender.Send(new GetRolesOverviewQuery(accountId, query.ToFilter()), cancellationToken);
 
-    /// <summary>Reporte de un rol: clases de campeón, comparación contra el rival de línea e insights.</summary>
+    /// <summary>Reporte de un rol: clases de campeón, comparación contra el rival de línea, factores de victoria e insights.</summary>
     [HttpGet("roles/{role}/report")]
     [ProducesResponseType<RoleReportDto>(StatusCodes.Status200OK)]
     public Task<RoleReportDto> GetRoleReport(

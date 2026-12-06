@@ -11,7 +11,7 @@ namespace LeagueOfKnowledge.Domain.Insights;
 /// </summary>
 public static class InsightTextRenderer
 {
-    private static readonly CultureInfo EsAr = CultureInfo.GetCultureInfo("es-AR");
+    internal static readonly CultureInfo EsAr = CultureInfo.GetCultureInfo("es-AR");
 
     public static string Render(Insight insight)
     {
@@ -116,5 +116,16 @@ public static class InsightTextRenderer
     internal static string Value(MetricId metric, double? value) =>
         MetricCatalog.Get(metric).Unit == MetricUnit.Ratio ? Percent(value) : (value ?? 0).ToString("0.#", EsAr);
 
-    private static string Capitalize(string text) => char.ToUpper(text[0], EsAr) + text[1..];
+    /// <summary>Valor con signo explícito ("+800", "−400"), para diferencias contra el rival.</summary>
+    internal static string SignedValue(MetricId metric, double value)
+    {
+        var text = Value(metric, Math.Abs(value));
+        return text is "0" or "0 %" ? text : (value > 0 ? "+" : "−") + text;
+    }
+
+    /// <summary>"a", "a y b", "a, b y c".</summary>
+    internal static string JoinList(IReadOnlyList<string> items) =>
+        items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} y {items[^1]}";
+
+    internal static string Capitalize(string text) => char.ToUpper(text[0], EsAr) + text[1..];
 }

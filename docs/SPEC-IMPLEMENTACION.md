@@ -132,6 +132,7 @@ Encola un trabajo de sincronización que descarga el historial ranked de los úl
 - CA1: Para cada segmento con muestra suficiente (≥ 8 victorias y ≥ 8 derrotas), calcula para cada métrica del catálogo el tamaño de efecto (d de Cohen) entre victorias y derrotas.
 - CA2: Devuelve las métricas ordenadas por |d|, marcando como relevantes las de |d| ≥ 0,5.
 - CA3: Interpretación en texto: "En mid, cuando ganás llegás al 15 con +450 de oro sobre tu rival; cuando perdés, con −380. Es lo que más separa tus victorias de tus derrotas."
+- CA4 (implementación): las métricas de timeline se comparan como diferencia contra el rival de línea (`LaneDiff`); el resto, por valor propio. Cada métrica necesita a su vez 8 valores en victorias y 8 en derrotas (un dato faltante no se imputa); si no hay varianza, la métrica no se informa. Se expone dentro de `GetRoleReportQuery` (`winFactors`).
 
 ### RF-10 · Pool de campeones por segmento
 - CA1: Por rol: campeones jugados con N, winrate + Wilson, victorias netas, `LaneDiff` de oro@15 medio.

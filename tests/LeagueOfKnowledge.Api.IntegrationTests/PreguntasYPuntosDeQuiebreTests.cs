@@ -75,6 +75,16 @@ public sealed class PreguntasYPuntosDeQuiebreTests(PostgresFixture postgres) : I
     }
 
     [Fact]
+    public async Task El_reporte_del_rol_incluye_los_factores_de_victoria()
+    {
+        var reporte = await Cliente().GetFromJsonAsync<JsonElement>($"/api/v1/accounts/{_cuentaId}/roles/mid/report");
+
+        var factores = reporte.GetProperty("winFactors");
+        factores.GetProperty("isSampleSufficient").GetBoolean().Should().BeFalse("hay 3 partidas en mid");
+        factores.GetProperty("explanation").GetString().Should().Contain("hacen falta al menos 8");
+    }
+
+    [Fact]
     public async Task Responde_con_datos_de_las_herramientas_y_deja_la_trazabilidad()
     {
         var llm = new ChatClientGuionado((mensajes, vuelta) => vuelta == 1
