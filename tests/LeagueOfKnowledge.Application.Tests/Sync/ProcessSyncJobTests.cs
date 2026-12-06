@@ -208,6 +208,25 @@ public class ProcessSyncJobTests
         job.FailureReason.Should().Contain("configuración");
     }
 
+    [Theory]
+    [InlineData(RiotFailure.Unavailable)]
+    [InlineData(RiotFailure.NotFound)]
+    public async Task Si_Riot_no_responde_al_listar_las_partidas_el_job_falla_con_un_motivo_legible(RiotFailure falla)
+    {
+        _riot.GetRankedMatchIdsAsync(default!, default, default, default, default, default)
+            .ReturnsForAnyArgs(Task.FromException<IReadOnlyList<MatchId>>(
+                new RiotGatewayException(falla, "Riot respondió 503 en /lol/match/v5/matches/by-puuid/x/ids.")));
+        var job = Job();
+
+        await Procesar(job);
+
+        job.Status.Should().Be(SyncStatus.Failed);
+        job.FailureReason.Should().Be(ProcessSyncJobHandler.RiotUnavailableReason).And.NotContain("/lol/");
+        job.FinishedAt.Should().Be(Escenario.Ahora);
+        _cache.Invalidadas.Should().BeEmpty();
+        await _unidad.Received().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Al_terminar_guarda_el_rango_marca_la_cuenta_e_invalida_el_cache()
     {

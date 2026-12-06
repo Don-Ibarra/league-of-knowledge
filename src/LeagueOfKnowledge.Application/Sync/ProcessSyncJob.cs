@@ -28,6 +28,8 @@ public sealed class ProcessSyncJobHandler(
     public const string InvalidApiKeyReason = "La clave de Riot es inválida o está vencida.";
     public const string ClientMisconfiguredReason =
         "Riot rechazó el pedido por un error de configuración del cliente (no es un problema de la clave).";
+    public const string RiotUnavailableReason =
+        "Riot no respondió al listar las partidas, aun después de reintentar. Probá sincronizar de nuevo en unos minutos.";
 
     public static readonly TimeSpan HistoryWindow = TimeSpan.FromDays(365);
 
@@ -85,10 +87,17 @@ public sealed class ProcessSyncJobHandler(
             await unitOfWork.SaveChangesAsync(cancellationToken);
             reportCache.Invalidate(account.Id);
         }
-        catch (RiotGatewayException exception) when (exception.Failure is RiotFailure.InvalidApiKey or RiotFailure.ClientMisconfigured)
+        catch (RiotGatewayException exception)
         {
+            // Las fallas por partida y del rango se manejan adentro; lo que llega acá corta la sincronización.
+            // El motivo es un texto fijo: el mensaje de la excepción tiene rutas de Riot que no son para el usuario.
             job.Fail(
-                exception.Failure == RiotFailure.InvalidApiKey ? InvalidApiKeyReason : ClientMisconfiguredReason,
+                exception.Failure switch
+                {
+                    RiotFailure.InvalidApiKey => InvalidApiKeyReason,
+                    RiotFailure.ClientMisconfigured => ClientMisconfiguredReason,
+                    _ => RiotUnavailableReason,
+                },
                 clock.UtcNow);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }

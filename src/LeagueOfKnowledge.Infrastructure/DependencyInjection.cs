@@ -4,6 +4,7 @@ using LeagueOfKnowledge.Infrastructure.DataDragon;
 using LeagueOfKnowledge.Infrastructure.Persistence;
 using LeagueOfKnowledge.Infrastructure.Persistence.Repositories;
 using LeagueOfKnowledge.Infrastructure.Riot;
+using LeagueOfKnowledge.Infrastructure.Sync;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,10 @@ public static class DependencyInjection
         AddPersistence(services);
         AddRiot(services);
         AddDataDragon(services);
+
+        services.AddSingleton<SyncQueue>();
+        services.AddSingleton<ISyncQueue>(provider => provider.GetRequiredService<SyncQueue>());
+        services.AddHostedService<SyncWorker>();
 
         services.AddMemoryCache();
         services.AddSingleton<IReportCache, MemoryReportCache>();
