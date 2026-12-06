@@ -1,5 +1,6 @@
 using LeagueOfKnowledge.Application.Abstractions;
 using LeagueOfKnowledge.Infrastructure.Caching;
+using LeagueOfKnowledge.Infrastructure.DataDragon;
 using LeagueOfKnowledge.Infrastructure.Persistence;
 using LeagueOfKnowledge.Infrastructure.Persistence.Repositories;
 using LeagueOfKnowledge.Infrastructure.Riot;
@@ -21,6 +22,7 @@ public static class DependencyInjection
     {
         AddPersistence(services);
         AddRiot(services);
+        AddDataDragon(services);
 
         services.AddMemoryCache();
         services.AddSingleton<IReportCache, MemoryReportCache>();
@@ -88,5 +90,13 @@ public static class DependencyInjection
         riot.AddHttpMessageHandler<RiotRateLimitingHandler>();
         riot.AddResilienceHandler("riot-timeout", (pipeline, context) =>
                 pipeline.AddTimeout(context.ServiceProvider.GetRequiredService<IOptions<RiotOptions>>().Value.AttemptTimeout));
+    }
+
+    private static void AddDataDragon(IServiceCollection services)
+    {
+        services.AddOptions<DataDragonOptions>().BindConfiguration(DataDragonOptions.SectionName);
+        services.AddHttpClient<IDataDragonClient, DataDragonClient>((provider, client) =>
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(provider.GetRequiredService<IOptions<RiotOptions>>().Value.UserAgent))
+            .AddStandardResilienceHandler();
     }
 }
