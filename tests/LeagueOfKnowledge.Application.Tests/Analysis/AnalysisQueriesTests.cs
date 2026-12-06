@@ -251,8 +251,39 @@ public class GetRoleReportTests : ConsultaDeAnalisis
 
 public class GetNetWinsCurveTests : ConsultaDeAnalisis
 {
-    private Task<NetWinsCurveDto> Consultar(Role? rol = null) =>
-        new GetNetWinsCurveHandler(Loader(), Cache).Handle(new GetNetWinsCurveQuery(Cuenta.Id, AnalysisFilter.All, rol), CancellationToken.None);
+    private Task<NetWinsCurveDto> Consultar(Role? rol = null, NetWinsGranularity? granularidad = null) =>
+        new GetNetWinsCurveHandler(Loader(), Cache)
+            .Handle(new GetNetWinsCurveQuery(Cuenta.Id, AnalysisFilter.All, rol, granularidad), CancellationToken.None);
+
+    [Fact]
+    public async Task Con_granularidad_por_partida_devuelve_solo_los_puntos()
+    {
+        Agregar(4, Role.Mid, 3);
+
+        var curva = await Consultar(granularidad: NetWinsGranularity.Match);
+
+        (curva.Total, curva.Granularity).Should().Be((2, NetWinsGranularity.Match));
+        curva.Points.Should().HaveCount(4);
+        curva.Weekly.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Con_granularidad_semanal_devuelve_solo_las_semanas()
+    {
+        Agregar(4, Role.Mid, 3);
+
+        var curva = await Consultar(granularidad: NetWinsGranularity.Week);
+
+        curva.Points.Should().BeEmpty();
+        curva.Weekly.Sum(s => s.Games).Should().Be(4);
+    }
+
+    [Fact]
+    public void El_validador_rechaza_granularidades_fuera_del_enum()
+    {
+        new GetNetWinsCurveValidator().Validate(new GetNetWinsCurveQuery(Cuenta.Id, AnalysisFilter.All, null, (NetWinsGranularity)9))
+            .IsValid.Should().BeFalse();
+    }
 
     [Fact]
     public async Task Devuelve_la_serie_acumulada_y_semanal_sin_remakes()
