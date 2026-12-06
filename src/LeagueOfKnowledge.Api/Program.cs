@@ -45,7 +45,7 @@ app.MapApiDocumentation();
 app.MapApiHealthChecks();
 app.MapControllers();
 
-await app.PrepareDevelopmentDatabaseAsync();
+await app.PrepareDatabaseAsync();
 await app.RunAsync();
 
 public partial class Program;

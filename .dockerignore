@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+.env
+*.env.local
+client/
+docs/
+seed/
+tests/
+TestResults/

@@ -60,3 +60,6 @@ jobs:
       - name: Build del cliente
         working-directory: client
         run: npm ci && npm run build
+
+      - name: Verificar docker compose build
+        run: docker compose build

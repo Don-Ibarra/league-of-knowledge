@@ -1,0 +1,71 @@
+# docker compose up --build: base, Api y cliente con los datos de demo, sin claves (spec §10.4, §10.5).
+# Las claves opcionales (Riot, IA, administración) se leen de .env; ver .env.example.
+# Puertos: cliente en 8080 y Api en 5080; CLIENT_PORT y API_PORT los cambian si están ocupados.
+name: league-of-knowledge
+
+x-postgres-env: &postgres-env
+  POSTGRES_USER: ${POSTGRES_USER:-leagueofknowledge}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-leagueofknowledge}
+  POSTGRES_DB: ${POSTGRES_DB:-leagueofknowledge}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment: *postgres-env
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: src/LeagueOfKnowledge.Api/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ConnectionStrings__LeagueOfKnowledge: Host=db;Port=5432;Database=${POSTGRES_DB:-leagueofknowledge};Username=${POSTGRES_USER:-leagueofknowledge};Password=${POSTGRES_PASSWORD:-leagueofknowledge};Gss Encryption Mode=Disable
+      Database__MigrateOnStartup: "true"
+    ports:
+      - "${API_PORT:-5080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Corre una vez: restaura seed/demo.sql.gz si la base no tiene cuentas.
+  seed:
+    image: postgres:17-alpine
+    entrypoint: ["sh", "/seed/restore.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-leagueofknowledge}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-leagueofknowledge}
+      PGDATABASE: ${POSTGRES_DB:-leagueofknowledge}
+    volumes:
+      - ./seed:/seed:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: "no"
+
+  client:
+    build:
+      context: client
+      args:
+        VITE_DEMO_ACCOUNT_ID: 5eed0000-0000-4000-8000-000000000001
+    ports:
+      - "${CLIENT_PORT:-8080}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  db-data:

@@ -537,7 +537,7 @@ System prompt (resumen; versión completa en `Infrastructure/Ai/Prompts`): rol d
 - Persistencia por partida en una transacción: payload crudo + entidades derivadas.
 
 ### 10.3 Persistencia
-- PostgreSQL 17 + EF Core 10 (Npgsql). Migraciones en Infrastructure; se aplican al iniciar en Development y por comando en el compose.
+- PostgreSQL 17 + EF Core 10 (Npgsql). Migraciones en Infrastructure; se aplican al iniciar en Development y, en el compose, con `Database__MigrateOnStartup=true`.
 - Tablas: `accounts`, `rank_snapshots`, `sync_jobs`, `matches`, `participants` (métricas en columnas para consultas; timeline stats en columnas nulables), `raw_match_payloads` (`jsonb`), `champions`, `champion_class_overrides`, `ask_logs` (pregunta, tools usadas, latencia, sin datos sensibles).
 - `raw_match_payloads` usa `match_id` como clave primaria y foránea hacia `matches`, sin propiedad de navegación desde `Match` (relación 1:1 unidireccional): las consultas analíticas no traen el `jsonb`; el payload solo se lee explícitamente al reprocesar.
 - Índices: `participants (match_id)`, `participants (puuid_hash)`, `matches (started_at)`, `matches (queue)`.
