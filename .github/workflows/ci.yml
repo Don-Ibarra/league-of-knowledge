@@ -48,3 +48,15 @@ jobs:
           name: cobertura
           path: TestResults/**/coverage.cobertura.xml
           if-no-files-found: warn
+
+      - name: Instalar Node 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      # tsc -b corre antes que Vite: un error de tipos en el cliente rompe el build.
+      - name: Build del cliente
+        working-directory: client
+        run: npm ci && npm run build
