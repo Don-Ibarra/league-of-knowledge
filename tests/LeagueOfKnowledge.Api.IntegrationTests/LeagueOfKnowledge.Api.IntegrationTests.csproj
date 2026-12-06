@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -24,6 +24,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\LeagueOfKnowledge.Api\LeagueOfKnowledge.Api.csproj" />
+  </ItemGroup>
+
+  <!-- Builders y partidas reales de Domain.Tests para probar la persistencia con los mismos datos. -->
+  <ItemGroup>
+    <Compile Include="../LeagueOfKnowledge.Domain.Tests/Builders/*.cs" LinkBase="Compartido/Builders" />
+    <Compile Include="../LeagueOfKnowledge.Domain.Tests/Fixtures/RiotFixtures.cs" LinkBase="Compartido/Fixtures" />
+    <None Include="../fixtures/**/*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

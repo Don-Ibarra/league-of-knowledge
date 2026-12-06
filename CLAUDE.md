@@ -35,7 +35,8 @@ Trabajo Práctico Final de "Metodologías y Desarrollos WEB" (UAI). Proyecto gru
 ```bash
 dotnet build
 dotnet test
-dotnet ef migrations add <Nombre> -p src/LeagueOfKnowledge.Infrastructure -s src/LeagueOfKnowledge.Api
+dotnet tool restore   # dotnet-ef local, versión fijada en dotnet-tools.json
+dotnet ef migrations add <Nombre> -p src/LeagueOfKnowledge.Infrastructure -s src/LeagueOfKnowledge.Infrastructure -o Persistence/Migrations
 docker compose up --build
 ```
 

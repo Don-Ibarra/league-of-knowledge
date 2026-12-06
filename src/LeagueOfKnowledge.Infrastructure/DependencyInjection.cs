@@ -1,4 +1,7 @@
+using LeagueOfKnowledge.Application.Abstractions;
+using LeagueOfKnowledge.Infrastructure.Caching;
 using LeagueOfKnowledge.Infrastructure.Persistence;
+using LeagueOfKnowledge.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +19,17 @@ public static class DependencyInjection
         // de integración puedan inyectar la de su contenedor de PostgreSQL.
         services.AddDbContext<LeagueOfKnowledgeDbContext>((provider, options) =>
             options.UseNpgsql(provider.GetRequiredService<IConfiguration>().GetConnectionString(ConnectionStringName)));
+
+        services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<LeagueOfKnowledgeDbContext>());
+        services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<IMatchRepository, MatchRepository>();
+        services.AddScoped<ISyncJobRepository, SyncJobRepository>();
+        services.AddScoped<IChampionRepository, ChampionRepository>();
+
+        services.AddMemoryCache();
+        services.AddSingleton<IReportCache, MemoryReportCache>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IClock, SystemClock>();
 
         return services;
     }
