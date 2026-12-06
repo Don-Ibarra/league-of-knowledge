@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LeagueOfKnowledge.Api.IntegrationTests;
 
-/// <summary>RF-13 y RF-14 contra la Api real y PostgreSQL, con las 8 partidas reales ya guardadas y un LLM simulado.</summary>
+/// <summary>RF-09 a RF-11, RF-13 y RF-14 contra la Api real y PostgreSQL, con las 8 partidas reales ya guardadas y un LLM simulado.</summary>
 public sealed class PreguntasYPuntosDeQuiebreTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IAsyncLifetime
 {
     private const string ProblemJson = "application/problem+json";
@@ -118,6 +118,27 @@ public sealed class PreguntasYPuntosDeQuiebreTests(PostgresFixture postgres) : I
     }
 
     [Fact]
+    public async Task Las_herramientas_de_pool_campeon_y_matchups_se_ejecutan_con_la_cuenta_fijada()
+    {
+        var llm = new ChatClientGuionado((_, vuelta) => vuelta == 1
+            ? ChatClientGuionado.Llamar(
+                (AskTools.ChampionPool, new() { ["role"] = "Mid" }),
+                (AskTools.ChampionStats, new() { ["championName"] = "Brand" }),
+                (AskTools.Matchups, new() { ["role"] = "Support" }))
+            : ChatClientGuionado.Texto("Con 3 partidas en mid todavía no hay evidencia."));
+
+        var cuerpo = await (await Preguntar(Cliente(llm), "¿Qué campeones me convienen?")).Content.ReadFromJsonAsync<JsonElement>();
+
+        cuerpo.GetProperty("toolsUsed").EnumerateArray().Select(t => t.GetString())
+            .Should().Equal(AskTools.ChampionPool, AskTools.ChampionStats, AskTools.Matchups);
+        cuerpo.GetProperty("basedOn").GetString().Should().Be("basado en: pool de campeones, estadísticas de un campeón, matchups por clase");
+        var resultados = llm.Pedidos[1].Mensajes.SelectMany(m => m.Contents).OfType<FunctionResultContent>()
+            .Select(r => JsonSerializer.Serialize(r.Result)).ToList();
+        resultados[0].Should().Contain("\"role\":\"Mid\"");
+        resultados[2].Should().Contain("\"role\":\"Support\"");
+    }
+
+    [Fact]
     public async Task Responde_con_datos_de_las_herramientas_y_deja_la_trazabilidad()
     {
         var llm = new ChatClientGuionado((mensajes, vuelta) => vuelta == 1
@@ -151,7 +172,8 @@ public sealed class PreguntasYPuntosDeQuiebreTests(PostgresFixture postgres) : I
 
         var (mensajes, opciones) = llm.Pedidos.Single();
         opciones!.Tools!.Select(t => t.Name).Should().BeEquivalentTo(
-            [AskTools.AccountSummary, AskTools.RoleReport, AskTools.NetWins, AskTools.BreakPoints]);
+            [AskTools.AccountSummary, AskTools.RoleReport, AskTools.ChampionPool, AskTools.ChampionStats, AskTools.Matchups,
+                AskTools.NetWins, AskTools.BreakPoints]);
         opciones.Tools!.OfType<AIFunction>().Select(f => f.JsonSchema.ToString())
             .Should().OnlyContain(esquema => !esquema.Contains("account", StringComparison.OrdinalIgnoreCase));
         string.Concat(mensajes.Select(m => m.Text)).Should().NotContain(_cuentaId.ToString());
@@ -184,10 +206,10 @@ public sealed class PreguntasYPuntosDeQuiebreTests(PostgresFixture postgres) : I
     public async Task Una_herramienta_que_no_existe_no_figura_en_la_trazabilidad()
     {
         var llm = new ChatClientGuionado((_, vuelta) => vuelta == 1
-            ? ChatClientGuionado.Llamar(("get_champion_stats", new() { ["championName"] = "Brand" }))
+            ? ChatClientGuionado.Llamar(("get_rival_history", new() { ["rival"] = "Faker" }))
             : ChatClientGuionado.Texto("No tengo ese dato."));
 
-        var cuerpo = await (await Preguntar(Cliente(llm), "¿Winrate con Brand?")).Content.ReadFromJsonAsync<JsonElement>();
+        var cuerpo = await (await Preguntar(Cliente(llm), "¿Cómo me va contra Faker?")).Content.ReadFromJsonAsync<JsonElement>();
 
         cuerpo.GetProperty("toolsUsed").GetArrayLength().Should().Be(0);
         cuerpo.GetProperty("basedOn").ValueKind.Should().Be(JsonValueKind.Null);

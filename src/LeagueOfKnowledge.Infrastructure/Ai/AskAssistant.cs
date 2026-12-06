@@ -79,6 +79,9 @@ internal sealed partial class AskAssistant(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Falló el proveedor de IA al responder /ask")]
     private static partial void LogProviderFailed(ILogger logger, Exception exception);
 
+    /// <summary>Resultado de <c>get_champion_stats</c>: el pool de cada rol donde se jugó el campeón; vacío si no se jugó.</summary>
+    private sealed record ChampionStats(string ChampionName, IReadOnlyList<ChampionPoolDto> ByRole);
+
     /// <summary>Las herramientas de una pregunta: cuenta fija, tope de llamadas y registro de lo que se ejecutó.</summary>
     private sealed class ToolSession
     {
@@ -99,6 +102,16 @@ internal sealed partial class AskAssistant(
                     ToolJson),
                 AIFunctionFactory.Create(RoleReportAsync, AskTools.RoleReport,
                     "Reporte de un rol: estadísticas, clases de campeón jugadas, comparación contra el rival de línea e insights.",
+                    ToolJson),
+                AIFunctionFactory.Create(ChampionPoolAsync, AskTools.ChampionPool,
+                    "Pool de campeones de un rol: partidas, winrate con intervalo, victorias netas, oro al 15 contra el rival, " +
+                    "clasificación (Fuerte, Debil, Neutral, SinEvidencia), tendencia e insights.",
+                    ToolJson),
+                AIFunctionFactory.Create(ChampionStatsAsync, AskTools.ChampionStats,
+                    "Estadísticas de un campeón por nombre en cada rol donde se jugó, con su clasificación y tendencia.",
+                    ToolJson),
+                AIFunctionFactory.Create(MatchupsAsync, AskTools.Matchups,
+                    "Rendimiento de un rol según la clase del rival de línea, campeones seguros para elegir temprano o que dependen del matchup, e insights.",
                     ToolJson),
                 AIFunctionFactory.Create(NetWinsAsync, AskTools.NetWins,
                     "Curva semanal de victorias netas, opcionalmente filtrada por rol y período.",
@@ -133,6 +146,36 @@ internal sealed partial class AskAssistant(
             CancellationToken cancellationToken) =>
             RunAsync(AskTools.RoleReport, async () =>
                 await _sender.Send(new GetRoleReportQuery(_accountId, role, AnalysisFilter.All), cancellationToken));
+
+        private Task<object> ChampionPoolAsync(
+            [Description("Rol: Top, Jungle, Mid, Bottom o Support.")] Role role,
+            CancellationToken cancellationToken) =>
+            RunAsync(AskTools.ChampionPool, async () =>
+                await _sender.Send(new GetChampionPoolQuery(_accountId, role, AnalysisFilter.All), cancellationToken));
+
+        private Task<object> ChampionStatsAsync(
+            [Description("Nombre del campeón, por ejemplo Brand o Lee Sin.")] string championName,
+            CancellationToken cancellationToken) =>
+            RunAsync(AskTools.ChampionStats, async () =>
+            {
+                var byRole = new List<ChampionPoolDto>();
+                foreach (var role in Enum.GetValues<Role>())
+                {
+                    var pool = await _sender.Send(new GetChampionPoolQuery(_accountId, role, AnalysisFilter.All, championName), cancellationToken);
+                    if (pool.Champions.Count > 0)
+                    {
+                        byRole.Add(pool);
+                    }
+                }
+
+                return new ChampionStats(championName, byRole);
+            });
+
+        private Task<object> MatchupsAsync(
+            [Description("Rol: Top, Jungle, Mid, Bottom o Support.")] Role role,
+            CancellationToken cancellationToken) =>
+            RunAsync(AskTools.Matchups, async () =>
+                await _sender.Send(new GetMatchupsQuery(_accountId, role, AnalysisFilter.All), cancellationToken));
 
         private Task<object> NetWinsAsync(
             [Description("Rol opcional: Top, Jungle, Mid, Bottom o Support.")] Role? role,

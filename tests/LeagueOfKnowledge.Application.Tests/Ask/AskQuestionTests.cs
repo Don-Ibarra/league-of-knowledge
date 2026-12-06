@@ -50,9 +50,9 @@ public class AskQuestionTests
     [Fact]
     public async Task Ignora_herramientas_que_no_existen_y_sin_herramientas_no_arma_basado_en()
     {
-        _asistente.AskAsync(default, default!, default).ReturnsForAnyArgs(new AskAnswer("No tengo ese dato.", ["get_champion_stats"]));
+        _asistente.AskAsync(default, default!, default).ReturnsForAnyArgs(new AskAnswer("No tengo ese dato.", ["get_rival_history"]));
 
-        var resultado = await Preguntar("¿Winrate con Brand?");
+        var resultado = await Preguntar("¿Cómo me va contra Faker?");
 
         resultado.ToolsUsed.Should().BeEmpty();
         resultado.BasedOn.Should().BeNull();

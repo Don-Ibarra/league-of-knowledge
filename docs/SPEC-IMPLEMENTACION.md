@@ -506,7 +506,7 @@ Cada tool es un wrapper fino sobre una query de Application, de **solo lectura**
 | `get_net_wins` | `GetNetWinsCurveQuery` | `role?`, `from?`, `to?` |
 | `get_break_points` | `GetBreakPointsQuery` | — |
 
-Implementadas en `v0.3`: `get_account_summary`, `get_role_report`, `get_net_wins` (serie semanal) y `get_break_points`. `get_champion_pool`, `get_champion_stats` y `get_matchups` se suman con sus queries (#21, #22). Pasada la quinta llamada, la herramienta no se ejecuta y el modelo recibe un aviso; "basado en" lista solo las herramientas ejecutadas.
+Las 7 están implementadas en `v0.3`. `get_net_wins` devuelve la serie semanal; `get_champion_stats` consulta el pool de cada rol filtrado por nombre (sin distinguir mayúsculas ni tildes) y devuelve los roles donde se jugó el campeón. Pasada la quinta llamada, la herramienta no se ejecuta y el modelo recibe un aviso; "basado en" lista solo las herramientas ejecutadas.
 
 System prompt (resumen; versión completa en `Infrastructure/Ai/Prompts`): rol de analista que explica en español rioplatense claro; solo usa números de las herramientas y menciona el N; respeta la regla R1; si no hay datos, lo dice; no habla de otros jugadores; no responde temas ajenos a la cuenta.
 
