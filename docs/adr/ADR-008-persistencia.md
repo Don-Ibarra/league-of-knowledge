@@ -2,6 +2,8 @@
 
 - **Estado:** Aceptado
 - **Fecha:** Día 1 (2026-12-05)
+- **Revisión:** 2026-12-06 (`v1.0-rc`): sin cambios en la decisión.
+- **Relación con la cursada y la consigna:** Flujo Cliente → API → BD exigido por la consigna; persistencia con EF Core.
 
 ## Contexto
 Las partidas de Riot son inmutables y costosas de obtener (rate limit). El catálogo de métricas va a evolucionar: si mañana se agrega una métrica nueva, no se quiere volver a descargar un año de partidas.

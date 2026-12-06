@@ -2,6 +2,8 @@
 
 - **Estado:** Aceptado
 - **Fecha:** Día 1 (2026-12-05)
+- **Revisión:** 2026-12-06 (`v1.0-rc`): sin cambios en la decisión.
+- **Relación con la cursada y la consigna:** La consigna admite una sola tecnología no estándar y Hangfire, Quartz y los brokers están en su lista: se usa el hosting estándar de .NET.
 
 ## Contexto
 Descargar un año de partidas ranked (~600 partidas + timelines ≈ 1.200 llamadas) con una clave personal de Riot (20 req/s, 100 req/2 min) lleva ~25 minutos. No puede ocurrir dentro de un request HTTP.

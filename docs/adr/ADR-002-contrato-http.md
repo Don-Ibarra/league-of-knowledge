@@ -2,7 +2,8 @@
 
 - **Estado:** Aceptado
 - **Fecha:** Día 1 (2026-12-05)
-- **Relación con la cursada:** Usabilidad y accesibilidad (MEELS, 508) → calidad del contrato HTTP; API First / REST / JSON.
+- **Revisión:** 2026-12-06 (`v1.0-rc`): sin cambios en la decisión.
+- **Relación con la cursada y la consigna:** Usabilidad y accesibilidad (MEELS, 508) → calidad del contrato HTTP; API First / REST / JSON.
 
 ## Contexto
 La API la consumen el cliente web y el asistente de IA (vía herramientas). Un contrato ambiguo produce errores difíciles de diagnosticar y una mala experiencia. Los usuarios son hispanohablantes.

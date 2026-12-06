@@ -2,6 +2,8 @@
 
 - **Estado:** Aceptado
 - **Fecha:** Día 1 (2026-12-05)
+- **Revisión:** 2026-12-06 (`v1.0-rc`): sin cambios en la decisión.
+- **Relación con la cursada y la consigna:** Aplicación real: la referencia de comparación tiene que tener sentido para el jugador y salir de datos que la API de Riot entrega.
 
 ## Contexto
 Para decir que algo está "bien" o "mal" hace falta una referencia. Las herramientas existentes comparan contra el promedio de una liga, mezclando roles. Una alternativa evaluada fue comparar contra jugadores especialistas de alto elo de cada campeón.

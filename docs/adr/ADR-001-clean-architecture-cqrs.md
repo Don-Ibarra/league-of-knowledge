@@ -2,7 +2,8 @@
 
 - **Estado:** Aceptado
 - **Fecha:** Día 1 (2026-12-05)
-- **Relación con la cursada:** MDA / MIDAS (PIM–PSM) → Clean Architecture; MVC + AJAX → CQRS con controllers delgados.
+- **Revisión:** 2026-12-06 (`v1.0-rc`): sin cambios en la decisión; la lista de puertos refleja los nombres finales.
+- **Relación con la cursada y la consigna:** MDA / MIDAS (PIM–PSM) → Clean Architecture; MVC + AJAX → CQRS con controllers delgados.
 
 ## Contexto
 El núcleo de valor de League of Knowledge es un **motor de análisis** (segmentación, comparación con el rival de línea, factores de victoria, reglas de devolución). Ese motor tiene que ser testeable sin red ni base de datos, y debe sobrevivir a cambios en la API de Riot, en el proveedor de IA o en la base de datos. La consigna exige Clean Architecture completa con Domain, Application, Infrastructure, Presentation y Tests.
@@ -10,7 +11,7 @@ El núcleo de valor de League of Knowledge es un **motor de análisis** (segment
 ## Decisión
 - Cuatro proyectos de producción (`Domain`, `Application`, `Infrastructure`, `Api`) y proyectos de test por capa.
 - **Domain** (equivalente al PIM): entidades, value objects y **servicios de dominio puros** con todo el motor de contexto. Sin dependencias externas.
-- **Application:** casos de uso como Commands/Queries de MediatR, validación con FluentValidation en un pipeline behavior y **puertos** (`IRiotGateway`, `IMatchRepository`, `ISyncQueue`, `IChampionCatalog`, `IAskAssistant`, `IClock`).
+- **Application:** casos de uso como Commands/Queries de MediatR, validación con FluentValidation en un pipeline behavior y **puertos** (`IRiotGateway`, `IDataDragonClient`, `IMatchRepository`, `IChampionRepository`, `ISyncQueue`, `IReportCache`, `IAskAssistant`, `IClock`, entre otros).
 - **Infrastructure** (equivalente al PSM): EF Core/PostgreSQL, cliente de Riot, Data Dragon, worker de ingesta, adaptador de IA.
 - **Api:** controllers delgados que solo traducen HTTP ↔ Command/Query.
 - Separación lectura/escritura (CQRS) a nivel de modelos: los Commands mutan agregados; las Queries devuelven DTOs de lectura proyectados.

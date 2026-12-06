@@ -1,8 +1,9 @@
 # ADR-004 · Tecnología no estándar: integración con un LLM con tool calling
 
-- **Estado:** Aceptado (proveedor confirmado en el spike S-05, día 1)
+- **Estado:** Aceptado
 - **Fecha:** Día 1 (2026-12-05)
-- **Tipo:** Tecnología no estándar de la consigna (exactamente una).
+- **Revisión:** 2026-12-06 (`v1.0-rc`): implementación final con `Google.GenAI` 2.3.0 y `gemini-3.5-flash-lite`.
+- **Relación con la cursada y la consigna:** Tecnología no estándar de la consigna (exactamente una).
 
 ## Contexto
 El objetivo del producto es que un jugador sin experiencia entienda sus datos. Las devoluciones por plantillas (RF-12) cubren lo esperable, pero cada jugador tiene preguntas propias ("¿me conviene seguir con Brand en soporte?", "¿por qué en flex me va peor?"). Un modelo de lenguaje puede responderlas en lenguaje natural.
@@ -30,10 +31,17 @@ El riesgo conocido de los LLM es que **inventan números** con total seguridad. 
 ### Proveedor validado en S-05 (ver `docs/spikes.md`)
 - **Proveedor:** Google Gemini (API de Google AI Studio, nube).
 - **Modelo:** `gemini-3.5-flash-lite`. Respondió en 2–4 s con una llamada a tool y en ~1 s cuando no hacía falta, citando bien los números de la tool. `gemini-3.5-flash` acertó igual pero tardó entre 17 y 65 s, demasiado para `/ask`. `gemini-2.5-flash` ya no está disponible para claves nuevas (`404`).
-- **Paquete:** **`Google.GenAI` 2.3.0**, el SDK oficial de Google (Apache-2.0), con su adaptador `IChatClient` (`client.AsIChatClient(modelo)`), sobre `Microsoft.Extensions.AI` 10.11.1 y `UseFunctionInvocation()`. Va en Infrastructure.
 - **Descartado:** el endpoint compatible con OpenAI de Gemini (`/v1beta/openai/`) con `Microsoft.Extensions.AI.OpenAI`. La primera llamada a la tool funciona, pero la segunda vuelta falla con `400`: *"Function call is missing a thought_signature"*. Los modelos Gemini 3 exigen que se devuelva esa firma y el SDK de OpenAI para .NET la descarta.
-- **Configuración:** `AI__PROVIDER=Gemini`, `AI__MODEL=gemini-3.5-flash-lite`, `AI__APIKEY`. `AI__ENDPOINT` no se usa con el SDK nativo y queda para el perfil `ollama`.
-- Si no hay clave de IA, el compose puede levantar el perfil opcional `ollama` como alternativa sin costo (punto 6: sin proveedor, `/ask` responde `503`).
+
+### Implementación final (`v1.0-rc`)
+- **Paquetes:** **`Google.GenAI` 2.3.0** (SDK oficial de Google, Apache-2.0) con su adaptador `client.AsIChatClient(modelo)`, sobre `Microsoft.Extensions.AI` 10.11.1. Solo Infrastructure los referencia; Application conoce `IAskAssistant`.
+- **Pipeline:** `ChatClientBuilder(...).UseFunctionInvocation()` con `MaximumIterationsPerRequest = 5` y `MaxOutputTokens = 800` (`AI:MaxOutputTokens`). `ChatClientProvider` arma el cliente solo si `AI__PROVIDER=Gemini` y hay clave y modelo; si hay un `IChatClient` registrado en DI lo prefiere, que es como los tests inyectan un cliente guionado sin red.
+- **Herramientas:** las 7 de spec §9.2, en `Infrastructure/Ai/AskAssistant.cs`, cada una envuelve una query de Application con la cuenta fijada por el servidor. Una `ToolSession` cuenta las llamadas: pasada la quinta, la herramienta no se ejecuta y el modelo recibe un aviso. "Basado en" se arma con las herramientas efectivamente ejecutadas.
+- **Prompt:** fijo en `Infrastructure/Ai/Prompts/AskSystemPrompt.cs`; la pregunta va como mensaje `user` (mitigación de prompt injection, `docs/OWASP-CHECKLIST.md`).
+- **Registro:** `ask_logs` guarda pregunta, herramientas usadas y latencia; nunca la respuesta ni la clave.
+- **Configuración:** `AI__PROVIDER=Gemini`, `AI__MODEL=gemini-3.5-flash-lite`, `AI__APIKEY` en `.env`. `AI__ENDPOINT` no se usa con el SDK nativo.
+- **Verificación en vivo (`v0.3`):** contra Gemini real respondió con N y voseo, filtró por cola cuando se le pidió Flex y rechazó una pregunta ajena a la cuenta sugiriendo una válida. La clave no apareció en los logs.
+- **Sin clave:** `/ask` responde `503` y el resto del sistema funciona (lo cubre un test de integración). El modelo local con Ollama no se implementó: queda en `docs/PLAN-EVOLUCION.md`.
 
 ## Por qué no es cosmético
 La IA está acotada por diseño a una capa de **explicación y exploración** sobre un motor verificable. Ese es el patrón (*tool-augmented generation* con fuentes determinísticas) que permite usar LLMs en productos donde los datos tienen que ser correctos.

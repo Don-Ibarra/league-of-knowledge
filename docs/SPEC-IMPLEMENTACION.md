@@ -552,7 +552,7 @@ System prompt (resumen; versión completa en `Infrastructure/Ai/Prompts`): rol d
 - El seed guarda solo el PUUID hasheado de los demás participantes y no guarda sus Riot IDs.
 
 ### 10.5 Docker Compose
-Servicios: `db` (postgres:17, healthcheck), `api` (build multi-stage, depende de `db` healthy, migra al iniciar), `client` (build + nginx, proxy `/api` → `api`), perfil opcional `ollama` si se elige IA local (ADR-004). Volumen persistente para la base. Puertos: client `8080`, api `5080`, db solo interno.
+Servicios: `db` (postgres:17, healthcheck), `api` (build multi-stage, depende de `db` healthy, migra al iniciar), `client` (build + nginx, proxy `/api` → `api`) y `seed` (restaura `seed/demo.sql.gz` una vez). El perfil `ollama` de IA local no se implementó: pasa a `docs/PLAN-EVOLUCION.md`. Volumen persistente para la base. Puertos: client `8080`, api `5080`, db solo interno.
 
 ### 10.6 CI (GitHub Actions — ADR-003)
 `.github/workflows/ci.yml` en cada push y PR: `dotnet restore` → `dotnet build -c Release --no-restore` (warnings como errores en Domain/Application) → `dotnet test` con cobertura (coverlet) → publicar reporte → build del cliente → `docker compose build` como verificación. Los tests de integración usan Testcontainers (Docker disponible en `ubuntu-latest`).
@@ -562,7 +562,7 @@ Servicios: `db` (postgres:17, healthcheck), `api` (build multi-stage, depende de
 - **Modelo:** `gemini-3.5-flash-lite`, configurable con `AI__MODEL` y nunca fijo en el código. Medido en S-05: 2–4 s con una llamada a tool, ~1 s sin tool, cita bien los números de la tool y responde "no tengo ese dato" cuando corresponde. `gemini-2.5-flash` ya no está disponible para claves nuevas.
 - **Descartado:** el endpoint compatible con OpenAI (`/v1beta/openai/`) con `Microsoft.Extensions.AI.OpenAI`. Con los modelos Gemini 3, la segunda vuelta del tool calling falla con `400` *"Function call is missing a thought_signature"*, porque el SDK de OpenAI para .NET descarta esa firma.
 - **Trazabilidad (RF-14 CA4):** "basado en: …" se arma con las tools que **realmente se ejecutaron**. En S-05 el modelo llegó a pedir una tool que no existía.
-- **Configuración:** `AI__PROVIDER=Gemini`, `AI__APIKEY`, `AI__MODEL`. `AI__ENDPOINT` solo se usa para el perfil local `ollama`.
+- **Configuración:** `AI__PROVIDER=Gemini`, `AI__APIKEY`, `AI__MODEL`. `AI__ENDPOINT` no se usa: queda reservado para el perfil local `ollama` del plan de evolución.
 
 ---
 
