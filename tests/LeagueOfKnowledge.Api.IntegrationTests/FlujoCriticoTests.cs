@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -6,6 +7,7 @@ using LeagueOfKnowledge.Api.IntegrationTests.Infraestructura;
 using LeagueOfKnowledge.Api.IntegrationTests.Persistencia;
 using LeagueOfKnowledge.Api.Security;
 using LeagueOfKnowledge.Domain.Sync;
+using LeagueOfKnowledge.Domain.Tests.Fixtures;
 using LeagueOfKnowledge.Infrastructure.Persistence.Repositories;
 
 namespace LeagueOfKnowledge.Api.IntegrationTests;
@@ -75,6 +77,31 @@ public sealed class FlujoCriticoTests(PostgresFixture postgres) : IClassFixture<
 
         var soloQ = await cliente.GetFromJsonAsync<JsonElement>($"/api/v1/accounts/{cuentaId}/summary?queue=solo");
         (soloQ.GetProperty("games").GetInt32(), soloQ.GetProperty("netWins").GetInt32()).Should().Be((1, -1));
+    }
+
+    [Fact]
+    public async Task La_sincronizacion_incremental_pide_solo_lo_posterior_a_la_ultima_partida_guardada()
+    {
+        var cliente = _api.ClienteAdmin();
+        var cuentaId = (await Leer(await cliente.PostAsJsonAsync("/api/v1/accounts", Registro))).GetProperty("id").GetGuid();
+        var inicial = await cliente.PostAsync($"/api/v1/accounts/{cuentaId}/sync?mode=initial", null);
+        await EsperarFin(cliente, inicial.Headers.Location!);
+        var ultima = RiotFixtures.CargarTodas().Max(m => m.StartedAt);
+        _riot.Servidor.ResetLogEntries();
+
+        var incremental = await cliente.PostAsync($"/api/v1/accounts/{cuentaId}/sync?mode=incremental", null);
+        incremental.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var estado = await EsperarFin(cliente, incremental.Headers.Location!);
+
+        estado.GetProperty("mode").GetString().Should().Be("Incremental");
+        estado.GetProperty("status").GetString().Should().Be("Completed");
+        estado.GetProperty("downloaded").GetInt32().Should().Be(0, "las 8 partidas ya estaban guardadas");
+        var pedidosDeIds = _riot.Servidor.LogEntries
+            .Where(e => e.RequestMessage!.Path.EndsWith("/ids", StringComparison.Ordinal))
+            .Select(e => e.RequestMessage!.Query!["startTime"].Single())
+            .ToList();
+        pedidosDeIds.Should().HaveCount(2, "una página por cola ranked")
+            .And.OnlyContain(inicio => inicio == ultima.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
     }
 
     [Fact]
