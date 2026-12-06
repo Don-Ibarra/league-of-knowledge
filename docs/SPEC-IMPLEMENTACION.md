@@ -175,6 +175,7 @@ Encola un trabajo de sincronización que descarga el historial ranked de los úl
 ### RF-15 · Catálogo de campeones
 - CA1: Al iniciar (y bajo demanda) descarga de Data Dragon la versión vigente y la lista de campeones (id, nombre, tags, imagen).
 - CA2: La clase de un campeón es su primer tag. Debe existir un override configurable (tabla `ChampionClassOverride`) para corregir casos puntuales.
+- CA3: El override puede ser **general** (sin rol) o **por rol**: un híbrido como Brand es soporte cuando se juega en soporte y sigue siendo mago en mid. Precedencia: override del rol → override general → primer tag. La migración inicial siembra Lux, Morgana, Seraphine, Zyra, Brand y Pantheon como `Support` en soporte.
 
 ### RF-16 · Cliente web **[core]**
 - CA1: Pantallas: (1) registrar cuenta y ver progreso de sincronización; (2) resumen de la cuenta + curva de victorias netas con puntos de quiebre; (3) detalle por rol (insights, comparación vs. rival, pool, matchups); (4) chat de preguntas.

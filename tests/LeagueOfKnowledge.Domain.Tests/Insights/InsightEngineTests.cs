@@ -25,7 +25,7 @@ public class InsightEngineTests
         });
 
     private static SegmentationReport Informe(IEnumerable<Match> partidas) =>
-        new Segmenter(SampleThresholds.Default).Segment(partidas, MatchBuilder.CuentaHash, _ => null);
+        new Segmenter(SampleThresholds.Default).Segment(partidas, MatchBuilder.CuentaHash, (_, _) => null);
 
     private static IReadOnlyList<Insight> Generar(IEnumerable<Match> partidas, DateTimeOffset? ahora = null) =>
         InsightEngine.Generate(Informe(partidas), ahora ?? Ahora);
@@ -194,7 +194,7 @@ public class InsightEngineTests
     [Fact]
     public void Las_partidas_reales_no_alcanzan_muestra_y_solo_generan_MuestraInsuficiente()
     {
-        var informe = new Segmenter(SampleThresholds.Default).Segment(RiotFixtures.CargarTodas(), RiotFixtures.CuentaHash, _ => null);
+        var informe = new Segmenter(SampleThresholds.Default).Segment(RiotFixtures.CargarTodas(), RiotFixtures.CuentaHash, (_, _) => null);
 
         var insights = InsightEngine.Generate(informe, Ahora);
 

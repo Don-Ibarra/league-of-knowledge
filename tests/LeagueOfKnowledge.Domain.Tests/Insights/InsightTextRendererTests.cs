@@ -81,7 +81,7 @@ public class InsightTextRendererTests
             .Empezada(MatchBuilder.FechaBase.AddHours(i))
             .ConCuenta(Role.Mid, gana: i < 12, ajuste: p => p.ConStats(s => s with { Deaths = 10, GoldEarned = 6000 }))
             .Build());
-        var informe = new Segmenter(SampleThresholds.Default).Segment(partidas, MatchBuilder.CuentaHash, _ => null);
+        var informe = new Segmenter(SampleThresholds.Default).Segment(partidas, MatchBuilder.CuentaHash, (_, _) => null);
 
         var textos = InsightEngine.Generate(informe, MatchBuilder.FechaBase).Select(InsightTextRenderer.Render).ToList();
 

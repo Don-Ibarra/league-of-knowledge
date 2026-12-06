@@ -65,7 +65,7 @@ public sealed class Segmenter(SampleThresholds thresholds)
     public SegmentationReport Segment(
         IEnumerable<Match> matches,
         PuuidHash account,
-        Func<int, ChampionClass?> championClassOf,
+        Func<int, Role, ChampionClass?> championClassOf,
         Period? period = null)
     {
         var accountGames = matches
@@ -95,7 +95,7 @@ public sealed class Segmenter(SampleThresholds thresholds)
             Add(new Segment(Role: role, Period: period), game);
             Add(new Segment(Queue: game.Match.Queue, Period: period), game);
 
-            if (championClassOf(game.Self.ChampionId) is { } championClass)
+            if (championClassOf(game.Self.ChampionId, role) is { } championClass)
             {
                 Add(new Segment(Role: role, ChampionClass: championClass, Period: period), game);
             }

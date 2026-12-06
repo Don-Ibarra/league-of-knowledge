@@ -13,10 +13,11 @@ public class SegmenterTests
 
     private static readonly Segmenter Segmenter = new(SampleThresholds.Default);
 
-    private static ChampionClass? ClaseDe(int championId) => championId switch
+    private static ChampionClass? ClaseDe(int championId, Role rol) => (championId, rol) switch
     {
-        Brand => ChampionClass.Mage,
-        Jinx => ChampionClass.Marksman,
+        (Brand, Role.Support) => ChampionClass.Support,
+        (Brand, _) => ChampionClass.Mage,
+        (Jinx, _) => ChampionClass.Marksman,
         _ => null,
     };
 
@@ -84,6 +85,16 @@ public class SegmenterTests
     }
 
     [Fact]
+    public void La_clase_del_campeon_depende_del_rol_en_que_se_jugo()
+    {
+        var informe = Segmentar(Partidas(4, Role.Mid, 3, Brand).Concat(Partidas(2, Role.Support, 2, Brand)));
+
+        informe.StatsFor(new Segment(Role: Role.Mid, ChampionClass: ChampionClass.Mage))!.WinRate.Games.Should().Be(4);
+        informe.StatsFor(new Segment(Role: Role.Support, ChampionClass: ChampionClass.Support))!.WinRate.Games.Should().Be(2);
+        informe.StatsFor(new Segment(Role: Role.Support, ChampionClass: ChampionClass.Mage)).Should().BeNull();
+    }
+
+    [Fact]
     public void Agrupa_por_cola()
     {
         var informe = Segmentar(Partidas(3, Role.Mid, 3, cola: Queue.Solo).Concat(Partidas(5, Role.Mid, 1, cola: Queue.Flex)));
@@ -146,7 +157,7 @@ public class SegmenterTests
     [Fact]
     public void Segmenta_las_partidas_reales_excluyendo_el_remake()
     {
-        var informe = Segmenter.Segment(RiotFixtures.CargarTodas(), RiotFixtures.CuentaHash, _ => null);
+        var informe = Segmenter.Segment(RiotFixtures.CargarTodas(), RiotFixtures.CuentaHash, (_, _) => null);
 
         informe.RemakesExcluded.Should().Be(1);
         informe.Unclassifiable.Should().Be(0);
