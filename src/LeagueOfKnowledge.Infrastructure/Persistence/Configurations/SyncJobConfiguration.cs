@@ -27,7 +27,7 @@ internal sealed class SyncJobConfiguration : IEntityTypeConfiguration<SyncJob>
         builder.HasIndex(j => j.AccountId)
             .IsUnique()
             .HasFilter("status IN ('Pending', 'Running')")
-            .HasDatabaseName("ux_sync_jobs_account_id_active");
+            .HasDatabaseName(DatabaseSetup.ActiveSyncJobIndex);
         builder.HasIndex(j => j.Status);
     }
 }

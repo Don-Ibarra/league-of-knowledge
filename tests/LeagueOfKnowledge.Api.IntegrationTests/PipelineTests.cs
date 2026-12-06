@@ -117,6 +117,16 @@ public class PipelineTests(ApiFactory factory) : IClassFixture<ApiFactory>
         swagger.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task El_documento_OpenAPI_incluye_los_comentarios_XML_de_los_controllers()
+    {
+        var documento = await factory.CreateClient().GetFromJsonAsync<JsonElement>("/openapi/v1.json");
+
+        var sync = documento.GetProperty("paths").GetProperty("/api/v1/accounts/{accountId}/sync").GetProperty("post");
+        sync.GetProperty("summary").GetString().Should().Contain("Encola una sincronización");
+        sync.GetProperty("responses").TryGetProperty("409", out _).Should().BeTrue();
+    }
+
     private static async Task<JsonElement> LeerProblema(HttpResponseMessage respuesta) =>
         await respuesta.Content.ReadFromJsonAsync<JsonElement>();
 }

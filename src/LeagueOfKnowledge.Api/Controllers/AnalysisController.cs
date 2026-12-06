@@ -1,0 +1,47 @@
+using Asp.Versioning;
+using LeagueOfKnowledge.Api.Contracts;
+using LeagueOfKnowledge.Application.Accounts;
+using LeagueOfKnowledge.Application.Analysis;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LeagueOfKnowledge.Api.Controllers;
+
+/// <summary>Análisis por contexto de una cuenta (RF-06, RF-07, RF-08, RF-12, RF-13).</summary>
+[ApiController]
+[ApiVersion(1)]
+[Route("api/v{version:apiVersion}/accounts/{accountId:guid}")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+public sealed class AnalysisController(ISender sender) : ControllerBase
+{
+    /// <summary>Totales, winrate con intervalo de Wilson, rango actual, roles y los 3 insights principales.</summary>
+    [HttpGet("summary")]
+    [ProducesResponseType<AccountSummaryDto>(StatusCodes.Status200OK)]
+    public Task<AccountSummaryDto> GetSummary(Guid accountId, [FromQuery] AnalysisQuery query, CancellationToken cancellationToken) =>
+        sender.Send(new GetAccountSummaryQuery(accountId, query.ToFilter()), cancellationToken);
+
+    /// <summary>Estadísticas por rol, con rol principal y secundario.</summary>
+    [HttpGet("roles")]
+    [ProducesResponseType<RolesOverviewDto>(StatusCodes.Status200OK)]
+    public Task<RolesOverviewDto> GetRoles(Guid accountId, [FromQuery] AnalysisQuery query, CancellationToken cancellationToken) =>
+        sender.Send(new GetRolesOverviewQuery(accountId, query.ToFilter()), cancellationToken);
+
+    /// <summary>Reporte de un rol: clases de campeón, comparación contra el rival de línea e insights.</summary>
+    [HttpGet("roles/{role}/report")]
+    [ProducesResponseType<RoleReportDto>(StatusCodes.Status200OK)]
+    public Task<RoleReportDto> GetRoleReport(
+        Guid accountId, RoleCode role, [FromQuery] AnalysisQuery query, CancellationToken cancellationToken) =>
+        sender.Send(new GetRoleReportQuery(accountId, role.ToDomain(), query.ToFilter()), cancellationToken);
+
+    /// <summary>Curva de victorias netas por partida (<c>granularity=match</c>), por semana (<c>week</c>) o las dos.</summary>
+    [HttpGet("net-wins")]
+    [ProducesResponseType<NetWinsCurveDto>(StatusCodes.Status200OK)]
+    public Task<NetWinsCurveDto> GetNetWins(
+        Guid accountId,
+        [FromQuery] AnalysisQuery query,
+        [FromQuery] RoleCode? role,
+        [FromQuery] NetWinsGranularity? granularity,
+        CancellationToken cancellationToken) =>
+        sender.Send(new GetNetWinsCurveQuery(accountId, query.ToFilter(), role?.ToDomain(), granularity), cancellationToken);
+}

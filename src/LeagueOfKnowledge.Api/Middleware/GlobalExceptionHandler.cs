@@ -1,6 +1,9 @@
 using FluentValidation;
 using LeagueOfKnowledge.Api.Localization;
+using LeagueOfKnowledge.Application.Abstractions;
+using LeagueOfKnowledge.Application.Common;
 using LeagueOfKnowledge.Domain.Common;
+using LeagueOfKnowledge.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -9,7 +12,7 @@ namespace LeagueOfKnowledge.Api.Middleware;
 
 /// <summary>
 /// Traduce las excepciones no controladas a <c>application/problem+json</c> (RFC 9457).
-/// El título lo localiza <see cref="ProblemDetailsSetup"/> según el código de estado.
+/// El título lo localiza <see cref="Configuration.ProblemDetailsSetup"/> según el código de estado.
 /// </summary>
 public sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
@@ -25,6 +28,10 @@ public sealed class GlobalExceptionHandler(
         var problem = exception switch
         {
             ValidationException validation => CreateValidationProblem(validation),
+            NotFoundException => CreateProblem(StatusCodes.Status404NotFound, localizer["NotFoundDetail"]),
+            ConflictException conflict => CreateConflictProblem(conflict),
+            _ when DatabaseSetup.IsActiveSyncJobConflict(exception) => CreateProblem(StatusCodes.Status409Conflict, localizer["Sync.EnCurso"]),
+            RiotGatewayException riot => CreateRiotProblem(riot),
             DomainException domain => CreateDomainProblem(domain),
             _ => CreateUnexpectedProblem(exception),
         };
@@ -52,6 +59,27 @@ public sealed class GlobalExceptionHandler(
         };
         problem.Extensions["errors"] = errors;
         return problem;
+    }
+
+    private static ProblemDetails CreateProblem(int status, string detail) => new() { Status = status, Detail = detail };
+
+    private ProblemDetails CreateConflictProblem(ConflictException exception)
+    {
+        var detail = localizer[exception.Code];
+        var problem = CreateProblem(StatusCodes.Status409Conflict, detail.ResourceNotFound ? exception.Message : detail.Value);
+        if (exception is SyncAlreadyRunningException running)
+        {
+            problem.Extensions["activeSyncJobId"] = running.ActiveSyncJobId;
+        }
+
+        return problem;
+    }
+
+    // El mensaje de la excepción puede traer rutas de Riot: al cliente le llega solo el texto localizado.
+    private ProblemDetails CreateRiotProblem(RiotGatewayException exception)
+    {
+        logger.LogWarning(exception, "Falla al consultar Riot: {Failure}", exception.Failure);
+        return CreateProblem(StatusCodes.Status502BadGateway, localizer[$"Riot.{exception.Failure}"]);
     }
 
     private ProblemDetails CreateDomainProblem(DomainException exception)

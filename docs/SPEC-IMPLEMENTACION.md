@@ -469,21 +469,24 @@ LeagueOfKnowledge.sln
 
 | Método | Ruta | Caso de uso | Auth | Respuestas |
 |---|---|---|---|---|
-| POST | `/accounts` | `RegisterAccountCommand` | Admin | 201, 200, 400, 404, 502 |
+| POST | `/accounts` | `RegisterAccountCommand` | Admin | 201, 200, 400, 401, 403, 404, 502 |
 | GET | `/accounts/{accountId}` | `GetAccountQuery` | — | 200, 404 |
-| POST | `/accounts/{accountId}/sync` | `StartSyncCommand` (`mode`) | Admin | 202, 404, 409 |
+| POST | `/accounts/{accountId}/sync` | `StartSyncCommand` (`mode=initial\|incremental`) | Admin | 202, 401, 403, 404, 409 |
 | GET | `/accounts/{accountId}/sync/{jobId}` | `GetSyncStatusQuery` | — | 200, 404 |
 | GET | `/accounts/{accountId}/summary` | `GetAccountSummaryQuery` | — | 200, 404 |
 | GET | `/accounts/{accountId}/roles` | `GetRolesOverviewQuery` | — | 200 |
 | GET | `/accounts/{accountId}/roles/{role}/report` | `GetRoleReportQuery` (insights + comparación vs. rival + factores) | — | 200, 400, 404 |
 | GET | `/accounts/{accountId}/roles/{role}/champions` | `GetChampionPoolQuery` | — | 200 |
 | GET | `/accounts/{accountId}/roles/{role}/matchups` | `GetMatchupsQuery` | — | 200 |
-| GET | `/accounts/{accountId}/net-wins` | `GetNetWinsCurveQuery` (`queue`, `role`, `from`, `to`, `granularity`) | — | 200 |
+| GET | `/accounts/{accountId}/net-wins` | `GetNetWinsCurveQuery` (`queue`, `role`, `from`, `to`, `granularity=match\|week`; sin `granularity` devuelve las dos series) | — | 200, 400, 404 |
 | GET | `/accounts/{accountId}/break-points` | `GetBreakPointsQuery` | — | 200 |
 | POST | `/accounts/{accountId}/ask` | `AskQuestionCommand` | — (rate limited) | 200, 400, 429, 503 |
+| POST | `/champions/sync` | `SyncChampionsCommand` (RF-15 CA1, "bajo demanda") | Admin | 200, 401, 403, 502 |
 | GET | `/health/live`, `/health/ready` | Health checks | — | 200, 503 |
 
 Filtros comunes de query string: `queue=solo|flex|all` (default `all`), `from`, `to` (ISO 8601).
+
+Autenticación de los comandos `Admin`: header `X-Admin-Key` comparado en tiempo constante con `ADMIN__APIKEY`; sin header `401`, con clave inválida `403`. Mapeo de errores: validación `400`, recurso inexistente `404`, job activo `409` (también si dos pedidos simultáneos chocan con el índice único parcial; incluye `activeSyncJobId` cuando se conoce), falla de Riot o Data Dragon `502`, invariante de dominio `422`.
 
 Errores: siempre `application/problem+json` con `type`, `title`, `status`, `detail`, `instance`, `traceId` y `errors` (validación). Títulos y detalles localizados según `Accept-Language` (es-AR por defecto).
 

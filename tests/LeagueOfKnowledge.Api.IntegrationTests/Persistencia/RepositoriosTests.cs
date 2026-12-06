@@ -139,7 +139,8 @@ public class RepositoriosTests(PostgresFixture postgres) : IClassFixture<Postgre
 
         var accion = () => Guardar(otro);
 
-        await accion.Should().ThrowAsync<DbUpdateException>();
+        var error = await accion.Should().ThrowAsync<DbUpdateException>();
+        DatabaseSetup.IsActiveSyncJobConflict(error.Which).Should().BeTrue("la Api lo traduce a 409");
     }
 
     [Fact]

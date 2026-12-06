@@ -1,10 +1,12 @@
 using LeagueOfKnowledge.Api.Configuration;
 using LeagueOfKnowledge.Api.HealthChecks;
 using LeagueOfKnowledge.Api.Middleware;
+using LeagueOfKnowledge.Api.Security;
 using LeagueOfKnowledge.Application;
 using LeagueOfKnowledge.Infrastructure;
 using Serilog;
 using Serilog.Formatting.Compact;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,7 +24,9 @@ builder.Services.AddApiProblemDetails();
 builder.Services.AddApiVersioningAndOpenApi();
 builder.Services.AddApiRateLimiting();
 builder.Services.AddApiHealthChecks();
-builder.Services.AddControllers();
+builder.Services.AddAdminSecurity();
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
 
 var app = builder.Build();
 
@@ -34,11 +38,14 @@ app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapApiDocumentation();
 app.MapApiHealthChecks();
 app.MapControllers();
 
-app.Run();
+await app.PrepareDevelopmentDatabaseAsync();
+await app.RunAsync();
 
 public partial class Program;

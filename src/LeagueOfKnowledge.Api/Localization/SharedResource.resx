@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -50,5 +50,32 @@
   </data>
   <data name="RateLimitedDetail" xml:space="preserve">
     <value>Superaste el límite de solicitudes. Probá de nuevo en unos segundos.</value>
+  </data>
+  <data name="Status502" xml:space="preserve">
+    <value>No se pudo completar la consulta a Riot</value>
+  </data>
+  <data name="NotFoundDetail" xml:space="preserve">
+    <value>El recurso pedido no existe.</value>
+  </data>
+  <data name="Sync.EnCurso" xml:space="preserve">
+    <value>Ya hay una sincronización en curso para esta cuenta. Consultá su estado con activeSyncJobId.</value>
+  </data>
+  <data name="Riot.InvalidApiKey" xml:space="preserve">
+    <value>La clave de Riot es inválida o está vencida.</value>
+  </data>
+  <data name="Riot.ClientMisconfigured" xml:space="preserve">
+    <value>Riot rechazó el pedido por un error de configuración del cliente.</value>
+  </data>
+  <data name="Riot.Unavailable" xml:space="preserve">
+    <value>Riot no respondió. Probá de nuevo en unos minutos.</value>
+  </data>
+  <data name="Riot.NotFound" xml:space="preserve">
+    <value>Riot no encontró el recurso pedido.</value>
+  </data>
+  <data name="AdminKeyMissingDetail" xml:space="preserve">
+    <value>Esta operación requiere el header X-Admin-Key.</value>
+  </data>
+  <data name="AdminKeyInvalidDetail" xml:space="preserve">
+    <value>La clave de administración no es válida.</value>
   </data>
 </root>

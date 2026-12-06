@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -50,5 +50,32 @@
   </data>
   <data name="RateLimitedDetail" xml:space="preserve">
     <value>You exceeded the request limit. Try again in a few seconds.</value>
+  </data>
+  <data name="Status502" xml:space="preserve">
+    <value>Could not complete the request to Riot</value>
+  </data>
+  <data name="NotFoundDetail" xml:space="preserve">
+    <value>The requested resource does not exist.</value>
+  </data>
+  <data name="Sync.EnCurso" xml:space="preserve">
+    <value>A sync is already running for this account. Check its status with activeSyncJobId.</value>
+  </data>
+  <data name="Riot.InvalidApiKey" xml:space="preserve">
+    <value>The Riot API key is invalid or expired.</value>
+  </data>
+  <data name="Riot.ClientMisconfigured" xml:space="preserve">
+    <value>Riot rejected the request because of a client configuration error.</value>
+  </data>
+  <data name="Riot.Unavailable" xml:space="preserve">
+    <value>Riot did not respond. Try again in a few minutes.</value>
+  </data>
+  <data name="Riot.NotFound" xml:space="preserve">
+    <value>Riot could not find the requested resource.</value>
+  </data>
+  <data name="AdminKeyMissingDetail" xml:space="preserve">
+    <value>This operation requires the X-Admin-Key header.</value>
+  </data>
+  <data name="AdminKeyInvalidDetail" xml:space="preserve">
+    <value>The admin key is not valid.</value>
   </data>
 </root>
