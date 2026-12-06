@@ -2,9 +2,13 @@ using LeagueOfKnowledge.Application.Abstractions;
 using LeagueOfKnowledge.Infrastructure.Caching;
 using LeagueOfKnowledge.Infrastructure.Persistence;
 using LeagueOfKnowledge.Infrastructure.Persistence.Repositories;
+using LeagueOfKnowledge.Infrastructure.Riot;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Options;
+using Polly;
 
 namespace LeagueOfKnowledge.Infrastructure;
 
@@ -14,6 +18,19 @@ public static class DependencyInjection
     public const string ConnectionStringName = "LeagueOfKnowledge";
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    {
+        AddPersistence(services);
+        AddRiot(services);
+
+        services.AddMemoryCache();
+        services.AddSingleton<IReportCache, MemoryReportCache>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IClock, SystemClock>();
+
+        return services;
+    }
+
+    private static void AddPersistence(IServiceCollection services)
     {
         // La cadena se lee al crear el contexto y no al registrar, para que los tests
         // de integración puedan inyectar la de su contenedor de PostgreSQL.
@@ -25,12 +42,51 @@ public static class DependencyInjection
         services.AddScoped<IMatchRepository, MatchRepository>();
         services.AddScoped<ISyncJobRepository, SyncJobRepository>();
         services.AddScoped<IChampionRepository, ChampionRepository>();
+    }
 
-        services.AddMemoryCache();
-        services.AddSingleton<IReportCache, MemoryReportCache>();
-        services.AddSingleton(TimeProvider.System);
-        services.AddSingleton<IClock, SystemClock>();
+    private static void AddRiot(IServiceCollection services)
+    {
+        services.AddOptions<RiotOptions>()
+            .BindConfiguration(RiotOptions.SectionName)
+            .Validate(o => RiotOptions.RegionalRoutes.Contains(o.RegionalRoute), "Riot:RegionalRoute no es una ruta regional válida.")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.UserAgent), "Riot:UserAgent es obligatorio (Cloudflare rechaza el de defecto).")
+            .Validate(
+                o => o is { ShortWindowLimit: > 0, LongWindowLimit: > 0, MaxRateLimitedRetries: >= 0, MaxTransientRetries: >= 0 and <= 3 },
+                "Los límites de Riot deben ser positivos y los reintentos ante 5xx, como máximo 3.")
+            .ValidateOnStart();
 
-        return services;
+        services.AddSingleton<RiotRateLimiter>();
+        services.AddTransient<RiotRateLimitingHandler>();
+        services.AddSingleton<IMatchPayloadParser, MatchPayloadParser>();
+
+        // De afuera hacia adentro: reintentos exponenciales ante 5xx → rate limit y 429 → timeout por intento.
+        // El timeout va adentro del limitador para no cortar un pedido que solo está esperando turno.
+        var riot = services.AddHttpClient<IRiotGateway, RiotGateway>((provider, client) =>
+            {
+                client.Timeout = Timeout.InfiniteTimeSpan;
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(provider.GetRequiredService<IOptions<RiotOptions>>().Value.UserAgent);
+            });
+        riot.AddResilienceHandler("riot-reintentos", (pipeline, context) =>
+            {
+                var options = context.ServiceProvider.GetRequiredService<IOptions<RiotOptions>>().Value;
+                pipeline.AddRetry(new HttpRetryStrategyOptions
+                {
+                    MaxRetryAttempts = Math.Max(options.MaxTransientRetries, 1),
+                    BackoffType = DelayBackoffType.Exponential,
+                    UseJitter = true,
+                    Delay = options.TransientRetryBaseDelay,
+                    ShouldRetryAfterHeader = false,
+                    ShouldHandle = args => ValueTask.FromResult(
+                        options.MaxTransientRetries > 0 && args.Outcome switch
+                        {
+                            { Exception: HttpRequestException or Polly.Timeout.TimeoutRejectedException } => true,
+                            { Result: { } response } => (int)response.StatusCode >= 500,
+                            _ => false,
+                        }),
+                });
+            });
+        riot.AddHttpMessageHandler<RiotRateLimitingHandler>();
+        riot.AddResilienceHandler("riot-timeout", (pipeline, context) =>
+                pipeline.AddTimeout(context.ServiceProvider.GetRequiredService<IOptions<RiotOptions>>().Value.AttemptTimeout));
     }
 }
