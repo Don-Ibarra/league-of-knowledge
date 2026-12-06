@@ -127,6 +127,19 @@ public class PipelineTests(ApiFactory factory) : IClassFixture<ApiFactory>
         sync.GetProperty("responses").TryGetProperty("409", out _).Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("/api/v1/no-existe")]
+    [InlineData("/health/live")]
+    [InlineData("/openapi/v1.json")]
+    public async Task Todas_las_respuestas_llevan_los_headers_de_seguridad(string ruta)
+    {
+        var respuesta = await factory.CreateClient().GetAsync(ruta);
+
+        respuesta.Headers.GetValues("X-Content-Type-Options").Should().Equal("nosniff");
+        respuesta.Headers.GetValues("X-Frame-Options").Should().Equal("DENY");
+        respuesta.Headers.GetValues("Referrer-Policy").Should().Equal("no-referrer");
+    }
+
     private static async Task<JsonElement> LeerProblema(HttpResponseMessage respuesta) =>
         await respuesta.Content.ReadFromJsonAsync<JsonElement>();
 }

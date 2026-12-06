@@ -447,22 +447,24 @@ LeagueOfKnowledge.sln
 ## 8. Seguridad
 
 ### 8.1 Checklist OWASP API Security Top 10 (2023) → `docs/OWASP-CHECKLIST.md`
+Resumen de las medidas; el checklist detalla, por riesgo, la clase o middleware que lo implementa y el test que lo verifica.
+
 | Riesgo | Medida en League of Knowledge |
 |---|---|
 | API1 Broken Object Level Authorization | Recursos de cuenta solo accesibles por `accountId` existente; no se exponen PUUIDs de terceros (se guardan hasheados). |
 | API2 Broken Authentication | Endpoints de escritura (registrar cuenta, sincronizar) requieren `X-Admin-Key` validada con comparación en tiempo constante; la clave viene de variable de entorno. |
 | API3 Broken Object Property Level Authorization | DTOs de respuesta explícitos; nunca se serializan entidades ni el JSON crudo de Riot. |
-| API4 Unrestricted Resource Consumption | Rate limiting de ASP.NET Core (fixed window global + política estricta en `/ask`); paginación con máximo; límite de 500 caracteres por pregunta, máx. 5 tool calls y tope de tokens por respuesta. |
+| API4 Unrestricted Resource Consumption | Rate limiting de ASP.NET Core (fixed window global + política estricta en `/ask`); paginación con máximo; límite de 500 caracteres por pregunta, máx. 5 tool calls y tope de tokens por respuesta. Sin listados paginados: las series están acotadas por la ventana de 365 días. |
 | API5 Broken Function Level Authorization | Política de autorización `Admin` aplicada por atributo a comandos; tests que verifican `401/403`. |
 | API6 Unrestricted Access to Sensitive Business Flows | Un solo `SyncJob` activo por cuenta (`409`). |
 | API7 SSRF | Hosts de Riot y Data Dragon fijos por configuración; región desde enum cerrado; ninguna URL se arma con input libre. |
-| API8 Security Misconfiguration | CORS restringido al origen del cliente; headers de seguridad; detalles de excepción solo en Development; HTTPS en producción. |
+| API8 Security Misconfiguration | Sin política CORS: el cliente se sirve desde el mismo origen (nginx/proxy de Vite) y los navegadores bloquean otros orígenes; headers de seguridad (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, CSP en nginx); detalles de excepción solo en Development; TLS en el proxy de entrada en producción. |
 | API9 Improper Inventory Management | Versionado `/api/v1`; OpenAPI publicado y actualizado por CI. |
 | API10 Unsafe Consumption of APIs | Timeouts y reintentos acotados a Riot; validación de los payloads (campos requeridos, rangos); la salida del LLM se trata como no confiable (texto plano, sin ejecutar ni renderizar HTML). |
 | LLM (extra) | Mitigación de prompt injection: system prompt fijo, la pregunta del usuario va como mensaje de usuario, herramientas de solo lectura, sin acceso a datos fuera de la cuenta analizada. |
 
 ### 8.2 Secretos (variables de entorno, ver `.env.example`)
-`RIOT__APIKEY`, `RIOT__PLATFORM` (default `LA2`), `RIOT__REGIONALROUTE` (default `americas`), `ADMIN__APIKEY`, `AI__PROVIDER`, `AI__APIKEY`, `AI__MODEL`, `AI__ENDPOINT`, `CONNECTIONSTRINGS__LEAGUEOFKNOWLEDGE`, `CLIENT__ORIGIN`.
+`RIOT__APIKEY`, `RIOT__PLATFORM` (default `LA2`), `RIOT__REGIONALROUTE` (default `americas`), `ADMIN__APIKEY`, `AI__PROVIDER`, `AI__APIKEY`, `AI__MODEL`, `AI__ENDPOINT`, `CONNECTIONSTRINGS__LEAGUEOFKNOWLEDGE`.
 
 ---
 

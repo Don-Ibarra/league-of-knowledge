@@ -32,6 +32,7 @@ var app = builder.Build();
 
 // El orden importa: la cultura y el correlation ID se fijan antes que el manejo de errores,
 // para que los ProblemDetails y los logs de cualquier error ya los tengan.
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseRequestLocalization();
 app.UseSerilogRequestLogging();
