@@ -1,6 +1,18 @@
 import type { Insight, InsightType } from '../api/types'
 import { games, percent, roleNames } from '../lib/format'
 
+/** Prioridad 0–100 del InsightEngine en tres niveles para leerla de un vistazo; el número sigue en la evidencia. */
+function priorityBadge(priority: number): { label: string; className: string } {
+  if (priority >= 70) return { label: 'Prioridad alta', className: 'badge badge-gold' }
+  if (priority >= 40) return { label: 'Prioridad media', className: 'badge badge-cyan' }
+  return { label: 'Prioridad baja', className: 'badge' }
+}
+
+const typeBadge: Record<InsightType, string> = {
+  Fortaleza: 'badge badge-ok', Ajuste: 'badge badge-bad', Pool: 'badge badge-cyan', Matchup: 'badge badge-cyan',
+  Tendencia: 'badge badge-cyan', MuestraInsuficiente: 'badge',
+}
+
 const typeNames: Record<InsightType, string> = {
   Fortaleza: 'Fortaleza', Ajuste: 'Ajuste', Pool: 'Pool', Matchup: 'Matchup', Tendencia: 'Tendencia', MuestraInsuficiente: 'Muestra insuficiente',
 }
@@ -55,11 +67,14 @@ export function Insights({ insights, empty }: { insights: Insight[]; empty: stri
     <ul className="insights">
       {insights.map((insight, index) => (
         <li key={`${insight.type}-${insight.segment}-${insight.evidence.metric ?? ''}-${index}`} className={`insight insight-${insight.type}`}>
-          <p>
-            <span className="badge">{typeNames[insight.type]}</span> {insight.text}
-          </p>
+          <div className="insight-head">
+            <span className={typeBadge[insight.type]}>{typeNames[insight.type]}</span>
+            <span className={priorityBadge(insight.priority).className}>{priorityBadge(insight.priority).label}</span>
+            <span className="badge">en {games(insight.evidence.games)}</span>
+          </div>
+          <p>{insight.text}</p>
           <details>
-            <summary>Ver evidencia</summary>
+            <summary>Ver evidencia numérica</summary>
             <Evidence insight={insight} />
           </details>
         </li>

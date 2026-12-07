@@ -1,11 +1,11 @@
 import { lazy, Suspense, useState } from 'react'
 import { api } from '../api/client'
-import type { AnalysisFilter, BreakPoint, NetWinsGranularity } from '../api/types'
+import type { AnalysisFilter, BreakPoint, NetWinsGranularity, AccountSummary } from '../api/types'
 import { Insights } from '../components/Insights'
 import { Loading } from '../components/Loading'
 import { Problem } from '../components/Problem'
-import { Stat } from '../components/Stat'
-import { classNames, date, games, metricValue, number, percent, rank, ratioMetrics, roleNames, signed } from '../lib/format'
+import { Stat, WilsonBar } from '../components/Stat'
+import { classNames, date, toneOf, games, metricValue, number, percent, queueNames, ratioMetrics, roleNames, signed } from '../lib/format'
 import { useApi } from '../lib/useApi'
 
 // Recharts pesa más que el resto del cliente junto: se baja recién cuando hace falta dibujar la curva.
@@ -23,67 +23,22 @@ export function ResumenScreen({ accountId, filter, version }: { accountId: strin
         <h2 id="resumen-titulo">Resumen</h2>
         {summary.state === 'loading' && <Loading what="el resumen" />}
         {summary.state === 'error' && <Problem error={summary.error} />}
-        {summary.state === 'ok' && (() => {
-          const s = summary.data
-          const sample = `en ${games(s.games)}`
-          return (
-            <>
-              <p className="muted small">
-                {s.riotId}. Se excluyeron {games(s.remakesExcluded)} por remake
-                {s.unclassifiable > 0 && ` y ${games(s.unclassifiable)} sin rol`}.
-              </p>
-              <dl className="stats">
-                <Stat label="Victorias netas" value={signed(s.netWins, 0)} sample={sample} />
-                <Stat label="Victorias" value={number(s.wins)} sample={sample} />
-                <Stat label="Derrotas" value={number(s.losses)} sample={sample} />
-                <Stat label="Winrate" value={percent(s.winRate.value)}
-                  sample={`${sample}; IC 95 %: ${percent(s.winRate.wilsonLower)}–${percent(s.winRate.wilsonUpper)}`} />
-                <Stat label="Rango actual" value={s.currentRanks.length === 0 ? 'Sin rango' : s.currentRanks.map(rank).join(' · ')} />
-              </dl>
-
-              <h3>Roles</h3>
-              {s.roles.length === 0 ? <p className="muted">Sin partidas con rol.</p> : (
-                <div className="table-wrap">
-                  <table>
-                    <caption>Partidas por rol {s.principalRole && `(rol principal: ${roleNames[s.principalRole]})`}</caption>
-                    <thead>
-                      <tr><th scope="col">Rol</th><th scope="col">Tipo</th><th scope="col">Partidas</th><th scope="col">Porcentaje</th></tr>
-                    </thead>
-                    <tbody>
-                      {s.roles.map((r) => (
-                        <tr key={r.role} className={r.kind === 'Principal' ? 'highlight' : undefined}>
-                          <th scope="row">{roleNames[r.role]}</th>
-                          <td>{r.kind ?? '—'}</td>
-                          <td>{number(r.games)}</td>
-                          <td>
-                            <span className="bar" style={{ width: `${Math.round(r.share * 100)}%` }} aria-hidden="true" />
-                            {percent(r.share)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              <h3>Lo más importante</h3>
-              <Insights insights={s.topInsights} empty="Todavía no hay conclusiones con muestra suficiente." />
-            </>
-          )
-        })()}
+        {summary.state === 'ok' && <SummaryView summary={summary.data} />}
       </section>
 
       <section aria-labelledby="curva-titulo" className="card">
-        <h2 id="curva-titulo">Curva de victorias netas</h2>
-        <fieldset className="row">
-          <legend>Granularidad</legend>
-          {(['Match', 'Week'] as const).map((g) => (
-            <label key={g}>
-              <input type="radio" name="granularidad" checked={granularity === g} onChange={() => setGranularity(g)} />
-              {g === 'Match' ? 'Por partida' : 'Por semana'}
-            </label>
-          ))}
-        </fieldset>
+        <div className="card-head">
+          <h2 id="curva-titulo">Curva de victorias netas</h2>
+          <fieldset className="segmented">
+            <legend>Granularidad</legend>
+            {(['Match', 'Week'] as const).map((g) => (
+              <label key={g}>
+                <input type="radio" name="granularidad" checked={granularity === g} onChange={() => setGranularity(g)} />
+                <span>{g === 'Match' ? 'Por partida' : 'Por semana'}</span>
+              </label>
+            ))}
+          </fieldset>
+        </div>
         {curve.state === 'loading' && <Loading what="la curva" />}
         {curve.state === 'error' && <Problem error={curve.error} />}
         {curve.state === 'ok' && (
@@ -106,9 +61,15 @@ export function ResumenScreen({ accountId, filter, version }: { accountId: strin
                 : `En ${games(breakPoints.data.games)} la curva no cambia de tendencia lo suficiente como para marcar un quiebre.`}
             </p>
           ) : (
-            <ol className="break-points">
-              {breakPoints.data.points.map((p) => <BreakPointItem key={p.matchId} point={p} />)}
-            </ol>
+            <>
+              <p className="muted small">
+                Momentos en que tu tendencia cambió de forma marcada, buscados en {games(breakPoints.data.games)}. El número coincide con el
+                marcador del gráfico.
+              </p>
+              <ol className="break-points">
+                {breakPoints.data.points.map((p, i) => <BreakPointItem key={p.matchId} point={p} index={i + 1} />)}
+              </ol>
+            </>
           )
         )}
       </section>
@@ -116,17 +77,91 @@ export function ResumenScreen({ accountId, filter, version }: { accountId: strin
   )
 }
 
-function BreakPointItem({ point }: { point: BreakPoint }) {
+function SummaryView({ summary: s }: { summary: AccountSummary }) {
+  const sample = `en ${games(s.games)}`
   return (
-    <li>
+    <>
+      <dl className="stats">
+        <Stat label="Rango actual" tone="gold"
+          value={s.currentRanks.length === 0 ? 'Sin rango' : (
+            <span className="rank-list">
+              {s.currentRanks.map((r) => (
+                <span key={r.queue}>
+                  <span className="rank-tier">{r.tier}{r.division ? ` ${r.division}` : ''}</span>{' '}
+                  <span className="small muted">{r.leaguePoints} LP · {queueNames[r.queue]}</span>
+                </span>
+              ))}
+            </span>
+          )} />
+        <Stat label="Victorias netas" value={signed(s.netWins, 0)} sample={sample} tone={toneOf(s.netWins)} />
+        <Stat label="Winrate" value={percent(s.winRate.value)} tone="cyan"
+          sample={`${sample}; IC 95 % (Wilson): ${percent(s.winRate.wilsonLower)}–${percent(s.winRate.wilsonUpper)}`}>
+          <WilsonBar rate={s.winRate} />
+        </Stat>
+        <Stat label="Victorias / derrotas" value={`${number(s.wins)} – ${number(s.losses)}`} sample={sample} />
+      </dl>
+      <p className="muted small">
+        {s.riotId}. Se excluyeron {games(s.remakesExcluded)} por remake
+        {s.unclassifiable > 0 && ` y ${games(s.unclassifiable)} sin rol`}.
+      </p>
+
+      <h3>Distribución de roles</h3>
+      {s.roles.length === 0 ? <p className="muted">Sin partidas con rol.</p> : (
+        <div className="table-wrap">
+          <table>
+            <caption>Partidas por rol {s.principalRole && `(rol principal: ${roleNames[s.principalRole]})`}</caption>
+            <thead>
+              <tr><th scope="col">Rol</th><th scope="col">Tipo</th><th scope="col" className="num">Partidas</th><th scope="col">Porcentaje</th></tr>
+            </thead>
+            <tbody>
+              {s.roles.map((r) => (
+                <tr key={r.role} className={r.kind === 'Principal' ? 'highlight' : undefined}>
+                  <th scope="row">{roleNames[r.role]}</th>
+                  <td>
+                    {r.kind === 'Principal' ? <span className="badge badge-gold">Principal</span>
+                      : r.kind ? <span className="badge badge-cyan">{r.kind}</span> : <span className="muted">—</span>}
+                  </td>
+                  <td className="num">{number(r.games)}</td>
+                  <td>
+                    <span className="meter">
+                      <span className="meter-track" aria-hidden="true">
+                        <span className={`meter-fill${r.kind === 'Principal' ? ' gold' : ''}`} style={{ width: `${Math.round(r.share * 100)}%` }} />
+                      </span>
+                      <span className="num">{percent(r.share)}</span>
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <h3>Lo más importante</h3>
+      <Insights insights={s.topInsights} empty="Todavía no hay conclusiones con muestra suficiente." />
+    </>
+  )
+}
+
+function BreakPointItem({ point, index }: { point: BreakPoint; index: number }) {
+  const delta = point.netPerGameAfter - point.netPerGameBefore
+  return (
+    <li className="break-point">
+      <div className="break-point-head">
+        <span className="break-index" aria-label={`Punto de quiebre ${index}`}>{index}</span>
+        <span className="badge">{date(point.startedAt)} · partida {point.gameNumber}</span>
+      </div>
+      <div className="delta-row">
+        <span className="delta num">{signed(point.netPerGameBefore, 2)} → {signed(point.netPerGameAfter, 2)}</span>
+        <span className={delta >= 0 ? 'badge badge-ok' : 'badge badge-bad'}>{delta >= 0 ? '▲ Mejora' : '▼ Caída'}</span>
+      </div>
+      <p className="muted small">
+        Victorias netas por partida, {games(point.gamesCompared)} antes contra {games(point.gamesCompared)} después.
+      </p>
       <p>{point.explanation}</p>
       <details>
         <summary>Qué cambió alrededor del {date(point.startedAt)}</summary>
-        <p className="small">
-          Partida {point.gameNumber}. Se comparan {games(point.gamesCompared)} antes y {games(point.gamesCompared)} después:
-          {' '}{signed(point.netPerGameBefore, 2)} → {signed(point.netPerGameAfter, 2)} victorias netas por partida.
-        </p>
-        <ul className="small">
+        <ul className="small changes">
           {point.roles.map((r) => <li key={r.role}>{roleNames[r.role]}: {percent(r.before)} → {percent(r.after)} de las partidas</li>)}
           {point.classes.map((c) => <li key={c.championClass}>{classNames[c.championClass]}: {percent(c.before)} → {percent(c.after)}</li>)}
           {point.championsStarted.map((c) => (
@@ -143,4 +178,3 @@ function BreakPointItem({ point }: { point: BreakPoint }) {
     </li>
   )
 }
-

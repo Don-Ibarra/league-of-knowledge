@@ -123,11 +123,11 @@ flowchart TB
         AI["AskAssistant<br/>Google.GenAI vía IChatClient"]
     end
 
-    SPA -- "HTTP /api/v1 (JSON)" --> CTRL
-    CTRL -- "ISender" --> CQ
+    SPA -->|"HTTP /api/v1 (JSON)"| CTRL
+    CTRL -->|"ISender"| CQ
     CQ --> ENG
     CQ --> PORTS
-    Infra -. "implementa" .-> PORTS
+    Infra -.->|"implementa"| PORTS
     Infra --> ENG
     EF --> DB[("PostgreSQL")]
     RIOT --> RG[["Riot Games API"]]

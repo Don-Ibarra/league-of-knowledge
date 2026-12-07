@@ -56,19 +56,29 @@ export default function App() {
     <>
       <a className="skip" href="#contenido">Saltar al contenido</a>
       <header className="header">
-        <h1>League of Knowledge</h1>
-        <p className="muted">{current ? `Analizando ${current.riotId}` : 'Elegí una cuenta para empezar'}</p>
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">LK</span>
+          <div>
+            <h1>League of Knowledge</h1>
+            <p className="brand-sub">Analítica post-partida de tus ranked</p>
+          </div>
+        </div>
+        <p className="account-pill">
+          {current ? <>Analizando <strong>{current.riotId}</strong></> : 'Elegí una cuenta para empezar'}
+        </p>
       </header>
       <main id="contenido">
-        <fieldset className="row queue-filter">
-          <legend>Cola</legend>
-          {queues.map((q) => (
-            <label key={q.key}>
-              <input type="radio" name="cola" checked={queue === q.key} onChange={() => setQueue(q.key)} />
-              {q.label}
-            </label>
-          ))}
-        </fieldset>
+        <div className="toolbar">
+          <fieldset className="segmented">
+            <legend>Cola</legend>
+            {queues.map((q) => (
+              <label key={q.key}>
+                <input type="radio" name="cola" checked={queue === q.key} onChange={() => setQueue(q.key)} />
+                <span>{q.label}</span>
+              </label>
+            ))}
+          </fieldset>
+        </div>
         <Tabs tabs={screens} active={screen} onChange={setScreen} label="Pantallas">
           {needsAccount ? (
             <p className="note">

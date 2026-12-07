@@ -19,7 +19,7 @@ const ejemplos = [
 ]
 
 function errorTitle(error: ApiError): string {
-  if (error.status === 503) return 'El asistente no está disponible'
+  if (error.status === 503) return 'El asistente de IA no está disponible en este momento. El resto del análisis funciona igual.'
   if (error.status === 429) return 'Hiciste muchas preguntas seguidas'
   return 'No se pudo responder'
 }
@@ -36,10 +36,10 @@ export function ChatScreen({ accountId }: { accountId: string }) {
     setBusy(true)
     try {
       const result = await api.ask(accountId, text)
-      setHistory((h) => [{ question: text, result }, ...h])
+      setHistory((h) => [...h, { question: text, result }])
       setQuestion('')
     } catch (e) {
-      setHistory((h) => [{ question: text, error: e as ApiError }, ...h])
+      setHistory((h) => [...h, { question: text, error: e as ApiError }])
     } finally {
       setBusy(false)
     }
@@ -54,38 +54,62 @@ export function ChatScreen({ accountId }: { accountId: string }) {
         Las respuestas usan solo números calculados por el análisis; debajo de cada una figura en qué datos se basó.
         Hasta 10 preguntas por minuto.
       </p>
-      <form onSubmit={ask}>
-        <label htmlFor="pregunta">Pregunta</label>
-        <textarea id="pregunta" value={question} maxLength={MAX} rows={3} onChange={(e) => setQuestion(e.target.value)}
-          aria-describedby="pregunta-contador" required />
-        <p id="pregunta-contador" className={`small ${remaining < 50 ? 'warn' : 'muted'}`}>
-          {question.length} de {MAX} caracteres
-        </p>
-        <div className="row">
-          <button type="submit" disabled={busy || question.trim().length === 0}>{busy ? 'Pensando…' : 'Preguntar'}</button>
-        </div>
-      </form>
-      <div className="row wrap">
-        <span className="muted small">Ejemplos:</span>
-        {ejemplos.map((e) => (
-          <button key={e} type="button" className="chip" onClick={() => setQuestion(e)}>{e}</button>
-        ))}
-      </div>
 
-      <div aria-live="polite" aria-busy={busy}>
+      <div className="chat-log" aria-live="polite" aria-busy={busy}>
+        {history.length === 0 && (
+          <div className="chat-empty muted">
+            <p>Todavía no hiciste preguntas. Escribí una abajo o elegí un ejemplo.</p>
+          </div>
+        )}
         {history.map((x, i) => (
-          <article key={history.length - i} className="exchange">
-            <p className="question"><strong>Vos:</strong> {x.question}</p>
+          <article key={i} className="exchange" aria-label={`Pregunta ${i + 1}`}>
+            <div className="bubble bubble-user">
+              <span className="bubble-who">Vos</span>
+              <p className="answer">{x.question}</p>
+            </div>
             {x.result && (
-              <>
+              <div className="bubble bubble-bot">
+                <span className="bubble-who">League of Knowledge</span>
                 <p className="answer">{x.result.answer}</p>
-                <p className="muted small">{x.result.basedOn ?? 'Sin datos de la cuenta: el asistente no consultó ninguna herramienta.'}</p>
-              </>
+                <BasedOn result={x.result} />
+              </div>
             )}
             {x.error && <Problem error={x.error} title={errorTitle(x.error)} />}
           </article>
         ))}
+        {busy && <p className="muted small" role="status">Consultando tus datos…</p>}
+      </div>
+
+      <form onSubmit={ask} className="composer">
+        <label htmlFor="pregunta">Tu pregunta</label>
+        <textarea id="pregunta" value={question} maxLength={MAX} rows={3} onChange={(e) => setQuestion(e.target.value)}
+          aria-describedby="pregunta-contador" placeholder="Por ejemplo: ¿con qué campeones me va mejor en mid?" required />
+        <div className="composer-foot">
+          <p id="pregunta-contador" className={`small num ${remaining < 50 ? 'warn' : 'muted'}`}>
+            {question.length} / {MAX} caracteres
+          </p>
+          <button type="submit" disabled={busy || question.trim().length === 0}>{busy ? 'Pensando…' : 'Preguntar'}</button>
+        </div>
+      </form>
+      <div className="suggestions" role="group" aria-label="Preguntas de ejemplo">
+        {ejemplos.map((e) => (
+          <button key={e} type="button" className="chip" onClick={() => setQuestion(e)}>{e}</button>
+        ))}
       </div>
     </section>
+  )
+}
+
+/** "basado en: …" del backend, como badges: una por herramienta consultada (RF-14 CA4). */
+function BasedOn({ result }: { result: AskResult }) {
+  if (!result.basedOn) {
+    return <p className="muted small based-on">Sin datos de la cuenta: el asistente no consultó ninguna herramienta.</p>
+  }
+  const labels = result.basedOn.replace(/^basado en:\s*/i, '').split(', ').filter((l) => l.length > 0)
+  return (
+    <div className="based-on small">
+      <span className="muted">Basado en:</span>
+      {labels.map((l) => <span key={l} className="badge badge-cyan badge-tool">{l}</span>)}
+    </div>
   )
 }

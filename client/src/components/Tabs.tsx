@@ -7,8 +7,8 @@ export interface Tab<K extends string> {
 
 /** Pestañas accesibles (patrón WAI-ARIA): flechas, Inicio y Fin mueven el foco y activan la pestaña. */
 export function Tabs<K extends string>({
-  tabs, active, onChange, label, children,
-}: { tabs: Tab<K>[]; active: K; onChange: (key: K) => void; label: string; children: ReactNode }) {
+  tabs, active, onChange, label, children, sub = false,
+}: { tabs: Tab<K>[]; active: K; onChange: (key: K) => void; label: string; children: ReactNode; sub?: boolean }) {
   const id = useId()
   const refs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -25,7 +25,7 @@ export function Tabs<K extends string>({
 
   return (
     <div className="tabs">
-      <div role="tablist" aria-label={label} className="tablist">
+      <div role="tablist" aria-label={label} className={sub ? 'tablist sub' : 'tablist'}>
         {tabs.map((tab, index) => (
           <button
             key={tab.key}
