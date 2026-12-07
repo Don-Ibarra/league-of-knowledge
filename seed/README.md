@@ -5,6 +5,9 @@
 
 - Cuenta de demo: `5eed0000-0000-4000-8000-000000000001` (el cliente la abre sola).
 - Contenido: el historial real de `DON IBARRA#TAXI` (LA2), sincronizado con `mode=initial` sobre los últimos 365 días.
+- El PUUID de la cuenta es el que entrega la clave permanente personal. Riot cifra los PUUID por clave de aplicación:
+  si la clave cambia, hay que actualizar `accounts.puuid` y el `puuid_hash` de sus filas en `participants`
+  (SHA-256 en hex minúscula) antes de sincronizar, y regenerar este volcado.
 - Los demás participantes figuran solo con el PUUID hasheado, sin Riot IDs.
 - No incluye `raw_match_payloads`: el JSON crudo de Riot trae PUUIDs y Riot IDs de los otros nueve jugadores
   (spec RNF-09, §10.4). El análisis no lo necesita: solo se lee al reprocesar.
