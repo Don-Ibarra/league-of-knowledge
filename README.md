@@ -134,6 +134,8 @@ flowchart TB
     AI --> LLM[["Gemini"]]
 ```
 
+![Diagrama de arquitectura](docs/Riot%20Analytics.png)
+
 Flujo de una sincronización:
 1. `POST /sync` crea un `SyncJob` y lo encola. La respuesta es `202` con `Location`.
 2. `SyncWorker` descarga las partidas respetando el rate limit de Riot y guarda el payload crudo en `jsonb` junto con
