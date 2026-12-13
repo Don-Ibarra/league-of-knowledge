@@ -4,7 +4,7 @@ Trabajo Práctico Final de "Metodologías y Desarrollos WEB" (UAI). Analiza el h
 of Legends **por contexto** y explica, en español claro y con los números que lo respaldan, qué está funcionando y qué
 falta en cada cosa que el jugador juega.
 
-> **Video pitch (2–3 min):** _pendiente de agregar_ ([#31](https://github.com/Don-Ibarra/league-of-knowledge/issues/31)).
+> **Video pitch (2–3 min):** https://drive.google.com/drive/folders/1qpAW5gCcFOkFUaOngAhA1tY8JycOoroy
 
 ## El problema y la propuesta
 
